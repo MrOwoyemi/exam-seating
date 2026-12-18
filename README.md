@@ -1,6 +1,6 @@
 # Exam seating
 
-The website version of the Exam Seating Plan app (`Documents\Seating Plan Program`). It's one file, `index.html`: open it in a browser, or host it anywhere static (GitHub Pages).
+The website version of the Exam Seating Plan desktop app. It's one file, `index.html`, served by GitHub Pages at https://mrowoyemi.github.io/exam-seating/ (or open it straight from disk).
 
 - **Open spreadsheet** (or drop one on the page): an Excel workbook with one sheet per exam. Each sheet needs a heading row with a name column (Full Name, or Surname + Forename) and one more, such as Candidate Number or Reg Group. Above the headings: the date, start time and length, either as one cell (`12/05/2026, GCSE Computer Science Paper 1, Start: 9:00am, Duration: 1h 30m`) or as `Date:` / `Start:` / `Duration:` / `Paper:` cells.
 - **Rooms**: exams with the same date and start time are one session and share the rooms. A Location/Room column puts candidates in that room; everyone else goes to the rooms set up for their access arrangement (Set up), then to General rooms, biggest first. Print plans and registers per room or for the whole session.
