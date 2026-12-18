@@ -3,52 +3,55 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Exam seating</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect x='2' y='3' width='26' height='4' rx='1' fill='%23c8371e'/%3E%3Cg fill='%23141210'%3E%3Crect x='3' y='11' width='6' height='5' rx='1'/%3E%3Crect x='12' y='11' width='6' height='5' rx='1'/%3E%3Crect x='21' y='11' width='6' height='5' rx='1'/%3E%3Crect x='3' y='20' width='6' height='5' rx='1'/%3E%3Crect x='21' y='20' width='6' height='5' rx='1'/%3E%3C/g%3E%3C/svg%3E">
+<title>Exam Seating Plan</title>
+<link rel="icon" type="image/png" href="assets/app-logo.png">
+<link rel="apple-touch-icon" href="assets/app-logo.png">
 <meta name="description" content="Open an exams spreadsheet, put candidates into rooms and seats, and print seating plans, registers, candidate slips and the timetable. Spreadsheets are read in the browser and never uploaded.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#4CAF50">
 <style>
+@font-face{font-family:Roboto;font-style:normal;font-weight:100 900;font-display:swap;src:url(vendor/fonts/roboto-latin.woff2) format("woff2")}
 :root{color-scheme:light dark;
- --bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#141210,#eeebe6);
- --mute:light-dark(#5f5a53,#a7a097);--line:light-dark(#d3cec6,#3a3632);--soft:light-dark(#f3f1ed,#1d1a18);
- --acc:light-dark(#c8371e,#e8593e);--accsoft:light-dark(#f7ddd7,#4a2219);
- --e0:light-dark(#f6cfc6,#5a2a21);--e1:light-dark(#cbdaf2,#22355a);--e2:light-dark(#f1e1a5,#4e4317);
- --e3:light-dark(#d3e6d1,#243f27);--e4:light-dark(#e4d1ec,#3f2a4a);--e5:light-dark(#f1d5b5,#4d3318)}
-@supports not (color:light-dark(#000,#fff)){:root{--bg:#e7e4df;--panel:#fff;--ink:#141210;--mute:#5f5a53;--line:#d3cec6;--soft:#f3f1ed;--acc:#c8371e;--accsoft:#f7ddd7;--e0:#f6cfc6;--e1:#cbdaf2;--e2:#f1e1a5;--e3:#d3e6d1;--e4:#e4d1ec;--e5:#f1d5b5}}
+ --bg:light-dark(#F0F4F9,#121416);--panel:light-dark(#fff,#1E2124);--ink:light-dark(#1F1F1F,#E8EAED);
+ --mute:light-dark(#5F6368,#A9AEB4);--line:light-dark(#E0E0E0,#3A3F44);--soft:light-dark(#F3F4F6,#24282C);
+ --acc:light-dark(#2E7D32,#81C784);--onacc:light-dark(#fff,#0B2A0F);--brand:light-dark(#388E3C,#81C784);--green:#4CAF50;
+ --accsoft:light-dark(#E8F5E9,#1F3322);--oncont:light-dark(#1B5E20,#A5D6A7);
+ --amber:#FFCA28;--ambersoft:light-dark(#FFF8E1,#3A3216);--orange:light-dark(#E65100,#FFB74D);
+ --warn:light-dark(#B91C1C,#F28B82);--warnsoft:light-dark(#FEF2F2,#3A1F1F);--warnline:light-dark(#FECACA,#6B2B2B);
+ --e0:light-dark(#C8E6C9,#2E4A30);--e1:light-dark(#BBDEFB,#1F3A57);--e2:light-dark(#FFECB3,#4D4219);
+ --e3:light-dark(#E1BEE7,#43284A);--e4:light-dark(#FFE0B2,#4D3519);--e5:light-dark(#B2DFDB,#1D4643)}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#F0F4F9;--panel:#fff;--ink:#1F1F1F;--mute:#5F6368;--line:#E0E0E0;--soft:#F3F4F6;--acc:#2E7D32;--onacc:#fff;--brand:#388E3C;--accsoft:#E8F5E9;--oncont:#1B5E20;--ambersoft:#FFF8E1;--orange:#E65100;--warn:#B91C1C;--warnsoft:#FEF2F2;--warnline:#FECACA;--e0:#C8E6C9;--e1:#BBDEFB;--e2:#FFECB3;--e3:#E1BEE7;--e4:#FFE0B2;--e5:#B2DFDB}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.1;margin:0}
 button,input,select{font:inherit;color:inherit}
-button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:6px;background:var(--panel);cursor:pointer;font-weight:500;white-space:nowrap;text-decoration:none}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:999px;background:var(--panel);cursor:pointer;font-weight:500;white-space:nowrap;text-decoration:none}
 button:hover,.btn:hover{background:var(--soft)}
-button.main,.btn.main{background:var(--acc);border-color:var(--acc);color:#fff}
+button.main,.btn.main{background:var(--acc);border-color:var(--acc);color:var(--onacc)}
 button.main:hover,.btn.main:hover{filter:brightness(1.08)}
-button.quiet{border-color:var(--line)}
+button.quiet{border-color:transparent;background:var(--soft)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-input,select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+input,select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 input[type=checkbox]{min-height:0;width:22px;height:22px;accent-color:var(--acc)}
 .scroll{overflow-x:auto}
 .band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
 
 /* header */
-.top{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-block:10px}
+.top{position:sticky;top:0;z-index:5;background:var(--panel);color:var(--ink);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding-block:10px}
+.top.band{padding-left:max(2.5vw,16px);padding-right:max(2.5vw,16px)}
 @media(max-width:820px){.top{position:static}}
-.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;color:var(--bg)}
-.brand svg{flex:none}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:21px;color:var(--brand)}
+.brand img{flex:none;width:46px;height:auto;margin:-4px -4px -4px -6px;border-radius:10px}
+.brand .crest{flex:none;width:auto;height:40px;margin:0 0 0 6px;padding-left:12px;border-left:1px solid var(--line);box-sizing:content-box}
 nav{display:flex;gap:2px;flex-wrap:wrap}
-nav a{color:var(--bg);text-decoration:none;padding:10px 12px;border-radius:6px;opacity:.75}
-nav a:hover{opacity:1;background:color-mix(in srgb,var(--bg) 12%,transparent)}
-nav a[aria-current]{opacity:1;background:var(--acc);color:#fff}
-.find{flex:1 1 220px;display:flex;position:relative;max-width:380px;margin-left:auto}
-.find input{width:100%;background:var(--panel);color:var(--ink);border-color:transparent}
-.top .btn{border-color:var(--bg);background:transparent;color:var(--bg)}
-.top .btn:hover{background:color-mix(in srgb,var(--bg) 12%,transparent)}
-#results{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 30px #0004;max-height:60vh;overflow:auto;display:none}
+nav a{color:var(--mute);text-decoration:none;padding:10px 12px;border-radius:999px;font-weight:500}
+nav a:hover{color:var(--ink);background:var(--soft)}
+nav a[aria-current]{background:var(--accsoft);color:var(--oncont)}
+.find{flex:1 1 160px;display:flex;position:relative;max-width:340px;margin-left:auto}
+.find input{width:100%;background:var(--soft);color:var(--ink);border-color:var(--line);border-radius:999px;padding:0 16px}
+#results{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 30px #0003;max-height:60vh;overflow:auto;display:none}
 #results.open{display:block}
 #results button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;white-space:normal;padding:10px 14px;height:auto;line-height:1.35}
 #results p{margin:0;padding:12px 14px;color:var(--mute)}
@@ -57,8 +60,8 @@ nav a[aria-current]{opacity:1;background:var(--acc);color:#fff}
 #bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding-block:12px;border-bottom:1px solid var(--line);background:var(--panel)}
 #bar .file{font-weight:700}
 #bar .note{color:var(--mute)}
-.warn{color:var(--acc);font-weight:500}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:99px;background:var(--accsoft);color:var(--ink);font-size:14px}
+.warn{color:var(--warn);font-weight:500}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 12px;border-radius:99px;background:var(--ambersoft);border:1px solid var(--amber);color:var(--ink);font-size:14px;text-decoration:none}
 
 main{padding-block:22px 40px;max-width:1500px;margin:0 auto}
 section[hidden]{display:none}
@@ -67,26 +70,36 @@ section[hidden]{display:none}
 .rooms{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:22px;align-items:start}
 @media(max-width:820px){.rooms{grid-template-columns:minmax(0,1fr)}}
 .sessions{display:flex;flex-direction:column;gap:8px}
-.sessions h2,.side h2{font-size:14px;color:var(--mute);font-weight:500;margin:0 0 4px}
-.sess{display:block;text-align:left;white-space:normal;height:auto;padding:12px 14px;border:1px solid var(--line);background:var(--panel);line-height:1.35}
+.sessions h2,.side h2{font-size:13px;color:var(--mute);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:0 0 4px}
+.sessions h2.pickh{margin-top:18px}
+.picks{display:flex;flex-direction:column;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px}
+.picks label{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;cursor:pointer;line-height:1.3;font-size:15px}
+.picks label:hover{background:var(--soft)}
+.picks input{flex:none}
+.picks label:has(:checked){background:var(--accsoft);color:var(--oncont);font-weight:500}
+.picks small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.sess{display:block;text-align:left;white-space:normal;height:auto;padding:12px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);line-height:1.35}
 .sess strong{display:block;font-size:17px}
 .sess span{display:block;color:var(--mute);font-size:14px}
-.sess[aria-pressed=true]{border:2px solid var(--ink);padding:11px 13px}
+.sess[aria-pressed=true]{border:2px solid var(--green);padding:11px 15px;background:var(--accsoft)}
+.sess.pick{border-style:dashed}
 .sess .warn{font-size:14px}
 @media(max-width:820px){.sessions{flex-direction:row;overflow-x:auto;padding-bottom:4px}.sess{flex:0 0 220px}}
 
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:22px}
-.card{display:block;text-align:left;height:auto;white-space:normal;padding:12px 14px;border:1px solid var(--line);background:var(--panel);line-height:1.3}
+.card{display:block;text-align:left;height:auto;white-space:normal;padding:12px 16px;border:1px solid var(--line);border-radius:16px;background:var(--panel);line-height:1.3}
 .card>span,.card strong{display:block}
 .card strong{font-size:17px}
 .card .n{font-size:28px;font-weight:700;letter-spacing:-.02em}
 .card .n small{font-size:15px;font-weight:400;color:var(--mute)}
 .card .use{font-size:13px;color:var(--mute)}
-.meter{height:6px;background:var(--soft);border-radius:3px;margin-top:8px;overflow:hidden}
-.meter i{display:block;height:100%;background:var(--ink)}
-.card.full .meter i{background:var(--acc)}
-.card[aria-pressed=true]{border:2px solid var(--ink);padding:11px 13px}
-.card.none{border-color:var(--acc);background:var(--accsoft)}
+.meter{height:8px;background:var(--soft);border-radius:4px;margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--green);border-radius:4px}
+.card.busy .meter i{background:#F59E0B}.card.busy .n{color:light-dark(#B45309,#FBBF24)}
+.card.full .meter i{background:#EF4444}.card.full .n{color:var(--warn)}
+.card[aria-pressed=true]{border:2px solid var(--green);padding:11px 15px}
+.card.none{border-color:var(--warnline);background:var(--warnsoft)}.card.none strong{color:var(--warn)}
+.card.none[aria-pressed=true]{border-color:var(--warn)}
 
 .roomhead{display:flex;flex-wrap:wrap;align-items:end;gap:10px 16px;margin-bottom:12px}
 .roomhead h1{font-size:clamp(30px,4vw,46px);letter-spacing:-.02em}
@@ -96,18 +109,19 @@ section[hidden]{display:none}
 .keys span{display:inline-flex;align-items:center;gap:6px}
 .keys i{width:16px;height:16px;border-radius:3px;border:1px solid var(--line)}
 
-.planbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
-.front{background:var(--ink);color:var(--bg);text-align:center;font-weight:700;padding:8px;border-radius:5px;margin-bottom:14px;letter-spacing:.02em}
+.planbox{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.front{background:var(--acc);color:var(--onacc);text-align:center;font-weight:700;padding:8px;border-radius:999px;margin-bottom:14px;letter-spacing:.02em}
 .grid{display:grid;gap:8px}
-.seat{border:1px solid var(--line);border-radius:6px;min-height:84px;padding:6px 8px;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.25;background:var(--soft)}
-.seat b{font-size:13px;color:var(--mute);font-weight:500}
+.seat{border:1px solid var(--line);border-radius:10px;min-height:84px;padding:0 8px 6px;overflow:hidden;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.25;background:var(--soft)}
+.seat b{display:block;margin:0 -8px 4px;padding:3px 8px;font-size:12px;font-weight:700;background:var(--acc);color:var(--onacc)}
+.seat.empty b{background:transparent;color:var(--mute);font-weight:500}
 .seat span{font-weight:700;font-size:14px;overflow-wrap:anywhere}
 .seat small{color:var(--mute);font-size:13px}
 .seat.empty{background:transparent;border-style:dashed}
 .seat.gone{visibility:hidden}
-.seat.hl{outline:3px solid var(--acc);outline-offset:1px}
+.seat.hl{outline:3px solid var(--amber);outline-offset:1px}
 .e0{background:var(--e0)}.e1{background:var(--e1)}.e2{background:var(--e2)}.e3{background:var(--e3)}.e4{background:var(--e4)}.e5{background:var(--e5)}
-.seat:not(.empty) b,.seat:not(.empty) small{color:var(--ink);opacity:.8}
+.seat:not(.empty) small{color:var(--ink);opacity:.8}
 .trim{margin:10px 0 0;color:var(--mute);font-size:14px}
 
 h3.sub{font-size:22px;margin:30px 0 10px}
@@ -116,9 +130,9 @@ th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);verti
 th{font-size:14px;color:var(--mute);font-weight:500;background:var(--soft)}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .tick{width:28px;height:22px;border:1.5px solid var(--ink);border-radius:3px;display:inline-block}
-.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 
-.empty-state{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:28px;text-align:center}
+.empty-state{background:var(--panel);border:1px dashed var(--line);border-radius:16px;padding:28px;text-align:center}
 .empty-state h2{font-size:26px;margin-bottom:8px}
 .empty-state p{color:var(--mute);margin:0 auto 14px;max-width:56ch}
 
@@ -135,19 +149,19 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .off td:not(:first-child){opacity:.45}
 
 .slips{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:14px}
-.slip{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:14px 16px}
-.slip header{display:flex;justify-content:space-between;gap:10px;border-bottom:1.5px solid var(--ink);padding-bottom:8px;margin-bottom:6px}
+.slip{background:var(--panel);border:2px solid var(--ink);border-radius:12px;padding:14px 16px}
+.slip header{display:flex;justify-content:space-between;align-items:end;gap:10px;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:6px}
 .slip header strong{font-size:18px}
 .slip table{background:transparent;font-size:14px}
 .slip th{background:transparent;padding:5px 4px}
 .slip td{padding:6px 4px}
-.slip footer{font-size:13px;color:var(--mute);margin-top:8px}
+.slip footer{font-size:13px;color:var(--mute);margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);text-align:center;font-style:italic}
 
 .setup{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:22px;align-items:start}
 @media(max-width:900px){.setup{grid-template-columns:minmax(0,1fr)}}
 .setup td input{width:100%}
 .setup td.w-cap,.setup td.w-rows{width:96px}
-.cats{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.cats{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .cats li{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
 .cats li span{flex:1;font-weight:500}
 .cats li span em{font-style:normal;color:var(--mute);font-weight:400;margin-right:8px}
@@ -155,10 +169,26 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .row input{flex:1 1 160px}
 .help{color:var(--mute);font-size:15px;max-width:62ch}
-footer.page{padding-block:20px 30px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+footer.page{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding-block:20px 30px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+footer.page p{margin:0;flex:1 1 320px}
+footer.page a{color:inherit}
 
-#drop{position:fixed;inset:0;background:color-mix(in srgb,var(--acc) 85%,transparent);color:#fff;display:none;place-items:center;font-size:32px;font-weight:700;z-index:20}
+#drop{position:fixed;inset:0;background:color-mix(in srgb,#2E7D32 88%,transparent);color:#fff;display:none;place-items:center;font-size:32px;font-weight:700;z-index:20}
 #drop.on{display:grid}
+
+/* splash, like the desktop app's */
+#splash{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:var(--bg);transition:opacity .35s}
+#splash.gone{opacity:0;pointer-events:none}
+.splash{display:flex;align-items:center;gap:36px;background:var(--panel);border:1px solid var(--line);border-radius:30px;padding:36px 48px;box-shadow:0 18px 50px #0002}
+.splash img{width:140px;height:auto;border-radius:10px}
+.splash h1{color:var(--brand);font-size:clamp(26px,4vw,34px)}
+.splash p{color:var(--mute);margin:6px 0 20px}
+.loader{width:min(300px,55vw);height:4px;background:var(--line);border-radius:2px;overflow:hidden}
+.loader i{display:block;width:35%;height:100%;background:var(--green);border-radius:2px;animation:load 1.1s ease-in-out infinite}
+@keyframes load{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
+@media(max-width:600px){.splash{flex-direction:column;text-align:center;padding:28px;gap:18px}.splash img{width:110px}.loader{margin:auto}}
+.slip header img{height:34px;width:auto;margin-right:8px;vertical-align:middle}
+.slip header .who{display:flex;align-items:center}
 
 /* print */
 #print{display:none}
@@ -168,12 +198,14 @@ footer.page{padding-block:20px 30px;color:var(--mute);font-size:14px;border-top:
  #print{display:block}
  .sheet{break-after:page;color:#000}
  .sheet:last-child{break-after:auto}
- .sheet h1{font-size:20pt;margin:0 0 2pt}
+ .sheet .shead{display:flex;justify-content:space-between;align-items:flex-start;gap:12pt}
+ .sheet .shead img{height:17mm;width:auto}
+ .sheet h1{font-size:20pt;margin:0 0 2pt;color:#2E7D32;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .sheet .sub{font-size:11pt;margin:0 0 10pt;color:#333}
- .sheet .front{background:#000;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:4pt;margin-bottom:8pt}
+ .sheet .front{background:#2E7D32;color:#fff;border-radius:3pt;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:4pt;margin-bottom:8pt}
  .sheet .grid{gap:4pt}
  .sheet .seat{min-height:0;height:auto;overflow:hidden;border:1px solid #000;padding:2pt 4pt;background:#fff!important;font-size:8pt;gap:0}
- .sheet .seat b{color:#000;font-size:8pt}
+ .sheet .seat b{color:#000;font-size:8pt;background:none;margin:0;padding:0}
  .sheet .seat span{font-size:9pt}
  .sheet .seat small{color:#000;font-size:7.5pt}
  .sheet .seat.empty{border:1px dashed #888}
@@ -181,6 +213,7 @@ footer.page{padding-block:20px 30px;color:var(--mute);font-size:14px;border-top:
  .sheet .seat .tag{font-weight:700}
  .sheet table{background:#fff}
  .sheet th,.sheet td{border:1px solid #000;padding:5pt 6pt;font-size:10.5pt;color:#000;background:#fff}
+ .sheet th{background:#f2f2f2;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  .sheet .tick{border-color:#000}
  .sheet .sign{display:flex;justify-content:space-between;gap:20pt;margin-top:26pt;font-size:11pt}
  .sheet .sign div{flex:1;border-top:1px solid #000;padding-top:4pt}
@@ -188,7 +221,9 @@ footer.page{padding-block:20px 30px;color:var(--mute);font-size:14px;border-top:
  .slipsheet{display:block}
  .slipsheet .slip{border:1.5px solid #000;border-radius:0;break-inside:avoid;margin-bottom:12pt;padding:10pt 12pt;background:#fff}
  .slipsheet .slip header{border-color:#000}
- .slipsheet .slip th,.slipsheet .slip td{border:0;border-bottom:1px solid #999;font-size:10.5pt}
+ .slipsheet .slip header img{height:10mm}
+ .slipsheet .slip th,.slipsheet .slip td{border:0;border-bottom:1px solid #999;font-size:10.5pt;background:#fff}
+ .slipsheet .slip th{border-bottom:2px solid #000}
  .slipsheet .slip footer{color:#000}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
@@ -198,7 +233,7 @@ footer.page{padding-block:20px 30px;color:var(--mute);font-size:14px;border-top:
 </head>
 <body>
 <header class="top band">
-  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="3" width="26" height="4" rx="1" fill="#c8371e"/><g fill="currentColor"><rect x="3" y="11" width="6" height="5" rx="1"/><rect x="12" y="11" width="6" height="5" rx="1"/><rect x="21" y="11" width="6" height="5" rx="1"/><rect x="3" y="20" width="6" height="5" rx="1"/><rect x="12" y="20" width="6" height="5" rx="1" opacity=".35"/><rect x="21" y="20" width="6" height="5" rx="1"/></g></svg>Exam seating</div>
+  <div class="brand"><img src="assets/app-logo.png" alt="">Exam Seating Plan<img class="crest" src="assets/school-logo.png" alt="School crest"></div>
   <nav aria-label="Pages">
     <a href="#rooms">Rooms</a><a href="#exams">Exams</a><a href="#slips">Slips</a><a href="#setup">Set up</a>
   </nav>
@@ -206,7 +241,7 @@ footer.page{padding-block:20px 30px;color:var(--mute);font-size:14px;border-top:
     <input id="q" type="search" placeholder="Find a candidate by name or number" aria-label="Find a candidate" autocomplete="off">
     <div id="results" aria-live="polite"></div>
   </form>
-  <button class="btn" type="button" data-open="1">Open spreadsheet</button>
+  <button class="main" type="button" data-open="1">Open spreadsheet</button>
   <input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv" hidden>
 </header>
 <div id="bar" class="band" aria-live="polite"><span class="note">Loading…</span></div>
@@ -259,7 +294,11 @@ footer.page{padding-block:20px 30px;color:var(--mute);font-size:14px;border-top:
   </section>
 </main>
 
-<footer class="page band">Spreadsheets are read in this browser and are never uploaded. Closing the tab forgets the candidates; rooms and exam dates stay in this browser.</footer>
+<footer class="page band"><p>Spreadsheets are read in this browser and are never uploaded. Closing the tab forgets the candidates; rooms and exam dates stay in this browser. To keep a copy of any printout, choose <b>Save as PDF</b> in the print window.</p><span>Exam Seating Plan · version 2.1</span></footer>
+<div id="splash" hidden><div class="splash"><img src="assets/app-logo.png" alt=""><div><h1>Exam Seating Plan</h1><p>Version 2.1</p><div class="loader"><i></i></div></div></div></div>
+<script>(()=>{const sp=document.getElementById('splash');let seen=null;try{seen=sessionStorage.getItem('es.splash');sessionStorage.setItem('es.splash','1')}catch{}
+if(seen){sp.remove();return}sp.hidden=false;const go=()=>{sp.classList.add('gone');setTimeout(()=>sp.remove(),400)};
+sp.addEventListener('click',go);setTimeout(go,matchMedia('(prefers-reduced-motion: reduce)').matches?500:1600)})()</script>
 <div id="drop">Drop the spreadsheet to open it</div>
 <div id="print"></div>
 <style id="pagesize"></style>
@@ -497,14 +536,26 @@ function build(){
     s.clashes=[...seen.values()].filter(l=>l.length>1);
     return s;
   });
+  // Exams picked by hand share the rooms whatever their dates, as in the desktop app.
+  R.pick=null;
+  const picked=book.exams.filter(e=>view.pick.has(e.key)&&eff(e).include);
+  if(picked.length){
+    picked.sort((a,b)=>eff(a).name.localeCompare(eff(b).name));
+    const s={key:'pick',pick:true,exams:picked,date:null,time:null,...allocate(picked)};
+    const seen=new Map();
+    s.rooms.forEach(x=>x.seats.forEach(({it,seat})=>{const k=personKey(it.c);if(!seen.has(k))seen.set(k,[]);seen.get(k).push({s,room:x.r,seat,it})}));
+    s.nowhere.forEach(it=>{const k=personKey(it.c);if(!seen.has(k))seen.set(k,[]);seen.get(k).push({s,room:null,seat:null,it})});
+    s.clashes=[...seen.values()].filter(l=>l.length>1);
+    R.pick=s;
+  }
 }
 const personKey=c=>c.cnum?'n:'+c.cnum:'m:'+c.name.toLowerCase()+'|'+c.reg.toLowerCase();
-const sessLabel=s=>s.date&&s.time?`${fmtDate(s.date)} · ${fmtTime(s.time)}`:s.date?`${fmtDate(s.date)} · no start time`:eff(s.exams[0]).name;
+const sessLabel=s=>s.pick?`${s.exams.length} exam${s.exams.length===1?'':'s'} picked`:s.date&&s.time?`${fmtDate(s.date)} · ${fmtTime(s.time)}`:s.date?`${fmtDate(s.date)} · no start time`:eff(s.exams[0]).name;
 const examLabel=e=>eff(e).name;
 
 /* ---------- views ---------- */
-let view={sess:null,room:null,hl:null};
-function curSession(){return R.sessions.find(s=>s.key===view.sess)||R.sessions[0]||null}
+let view={sess:null,room:null,hl:null,pick:new Set()};
+function curSession(){return(view.sess==='pick'&&R.pick)||R.sessions.find(s=>s.key===view.sess)||R.sessions[0]||null}
 
 function renderBar(){
   const b=$('#bar');
@@ -535,15 +586,18 @@ function renderRooms(){
     return;
   }
   const s=curSession();view.sess=s.key;
-  sl.innerHTML='<h2>Sessions</h2>'+R.sessions.map(x=>{
+  const inc=book.exams.filter(e=>eff(e).include).sort((a,b)=>{const x=eff(a),y=eff(b);return(x.date||'~').localeCompare(y.date||'~')||(x.time||'').localeCompare(y.time||'')||x.name.localeCompare(y.name)});
+  sl.innerHTML='<h2>Sessions</h2>'+[...(R.pick?[R.pick]:[]),...R.sessions].map(x=>{
     const n=x.rooms.reduce((t,r)=>t+r.seats.length,0)+x.nowhere.length;
-    return `<button class="sess" data-sess="${esc(x.key)}" aria-pressed="${x===s}"><strong>${esc(sessLabel(x))}</strong><span>${x.exams.map(e=>esc(examLabel(e))).join('<br>')}</span><span>${n} candidates in ${x.rooms.length} room${x.rooms.length===1?'':'s'}</span>${x.nowhere.length?`<span class="warn">${x.nowhere.length} without a seat</span>`:''}${x.clashes.length?`<span class="warn">${x.clashes.length} clash${x.clashes.length===1?'':'es'}</span>`:''}</button>`}).join('');
+    return `<button class="sess${x.pick?' pick':''}" data-sess="${esc(x.key)}" aria-pressed="${x===s}"><strong>${esc(sessLabel(x))}</strong><span>${x.exams.map(e=>esc(examLabel(e))).join('<br>')}</span><span>${n} candidates in ${x.rooms.length} room${x.rooms.length===1?'':'s'}</span>${x.nowhere.length?`<span class="warn">${x.nowhere.length} without a seat</span>`:''}${x.clashes.length?`<span class="warn">${x.clashes.length} clash${x.clashes.length===1?'':'es'}</span>`:''}</button>`}).join('')
+    +`<h2 class="pickh">Or pick exams to seat together</h2><div class="picks">${inc.map(e=>{const m=eff(e);return `<label><input type="checkbox" data-pick="${esc(e.key)}" ${view.pick.has(e.key)?'checked':''}><span>${esc(m.name)}<small>${m.date?esc(fmtDate(m.date))+(m.time?' · '+esc(fmtTime(m.time)):''):'No date'} · ${e.cands.length}</small></span></label>`}).join('')}</div>`
+    +(view.pick.size?'<button class="quiet" data-clearpick="1" style="margin-top:6px">Clear picked exams</button>':'');
 
   let room=s.rooms.find(x=>x.r.id===view.room);
   const noneSel=view.room==='none'&&s.nowhere.length;
   const clashSel=view.room==='clash'&&s.clashes.length;
   if(!room&&!noneSel&&!clashSel){room=[...s.rooms].sort((a,b)=>b.seats.length-a.seats.length)[0];view.room=room?room.r.id:(s.nowhere.length?'none':null)}
-  const cards=s.rooms.map(x=>{const f=x.seats.length/x.r.cap;return `<button class="card${f>=1?' full':''}" data-room="${esc(x.r.id)}" aria-pressed="${x===room&&!noneSel}"><strong>${esc(x.r.name)}</strong><span class="n">${x.seats.length}<small> / ${x.r.cap}</small></span><span class="use">${esc(useOf(x.r))}</span><span class="meter"><i style="width:${Math.min(100,f*100).toFixed(1)}%"></i></span></button>`}).join('')
+  const cards=s.rooms.map(x=>{const f=x.seats.length/x.r.cap;return `<button class="card${f>=1?' full':f>.8?' busy':''}" data-room="${esc(x.r.id)}" aria-pressed="${x===room&&!noneSel}"><strong>${esc(x.r.name)}</strong><span class="n">${x.seats.length}<small> / ${x.r.cap}</small></span><span class="use">${esc(useOf(x.r))}</span><span class="meter"><i style="width:${Math.min(100,f*100).toFixed(1)}%"></i></span></button>`}).join('')
     +(s.nowhere.length?`<button class="card none" data-room="none" aria-pressed="${!!noneSel}"><strong>Without a seat</strong><span class="n">${s.nowhere.length}</span><span class="use">Needs a room</span></button>`:'')
     +(s.clashes.length?`<button class="card none" data-room="clash" aria-pressed="${!!clashSel}"><strong>Clashes</strong><span class="n">${s.clashes.length}</span><span class="use">In two exams at once</span></button>`:'');
   let body='';
@@ -586,9 +640,10 @@ function planGrid(room,screen,c0=0,c1=Infinity){
   return `<div class="front">Front of the room</div><div class="grid" style="grid-template-columns:repeat(${cols},minmax(${screen?104:0}px,1fr))${screen?'':`;grid-auto-rows:${rowH}mm`}">${h}</div>${trimmed}`;
 }
 function shortExam(e){const n=examLabel(e);return n.length>26?n.slice(0,24)+'…':n}
+const subjOf=it=>{const n=examLabel(it.e),x=[it.c.code,it.c.subj].filter(v=>v&&!n.toLowerCase().includes(v.toLowerCase()));return x.length?`${n} (${x.join(', ')})`:n};
 function regRows(room){return[...room.seats].sort((a,b)=>a.seat-b.seat)}
 function regTable(room){
-  return `<table class="stack"><thead><tr><th class="num">Seat</th><th>Cand. no.</th><th>Name</th><th>Exam</th><th>Arrangement</th><th>Present</th></tr></thead><tbody>${regRows(room).map(({it,seat})=>`<tr><td class="num">${seat}</td><td>${esc(it.c.cnum)}</td><td>${esc(it.c.name)}</td><td>${esc(examLabel(it.e))}</td><td>${esc(it.cat)}</td><td><span class="tick"></span></td></tr>`).join('')}</tbody></table>`;
+  return `<table class="stack"><thead><tr><th class="num">Seat</th><th>Cand. no.</th><th>Name</th><th>Exam / subject</th><th>Arrangement</th><th>Present</th></tr></thead><tbody>${regRows(room).map(({it,seat})=>`<tr><td class="num">${seat}</td><td>${esc(it.c.cnum)}</td><td>${esc(it.c.name)}</td><td>${esc(subjOf(it))}</td><td>${esc(it.cat)}</td><td><span class="tick"></span></td></tr>`).join('')}</tbody></table>`;
 }
 function clashTable(s){
   return `<div class="box scroll"><table class="stack"><thead><tr><th>Cand. no.</th><th>Name</th><th>Exams and seats</th></tr></thead><tbody>${s.clashes.map(l=>`<tr><td>${esc(l[0].it.c.cnum)}</td><td>${esc(l[0].it.c.name)}</td><td>${l.map(w=>`${esc(examLabel(w.it.e))}: ${w.room?`${esc(w.room.name)}, seat ${w.seat}`:'no seat'}`).join('<br>')}</td></tr>`).join('')}</tbody></table></div>`;
@@ -625,9 +680,9 @@ function slipData(){
   return out.sort((a,b)=>a.reg.localeCompare(b.reg,undefined,{numeric:true})||a.name.localeCompare(b.name));
 }
 function slipHTML(p){
-  return `<article class="slip"><header><strong>${esc(p.name)}</strong><span>${p.cnum?'Cand. '+esc(p.cnum):''}${p.reg?' · '+esc(p.reg):''}</span></header>
+  return `<article class="slip"><header><span class="who"><img src="assets/school-logo.png" alt=""><span><strong>${esc(p.name)}</strong>${p.cnum?` (#${esc(p.cnum)})`:''}</span></span><strong>${p.reg?esc(p.reg):''}</strong></header>
   <table><thead><tr><th>Date</th><th>Start</th><th>Exam</th><th>Room</th><th>Seat</th></tr></thead><tbody>${p.list.map(x=>`<tr><td>${esc(x.date?fmtDate(x.date):'TBC')}</td><td>${esc(fmtTime(x.time)||'TBC')}</td><td>${x.code?`<b>${esc(x.code)}</b> `:''}${esc(x.exam)}</td><td><b>${esc(x.room)}</b></td><td>${esc(x.seat)}</td></tr>`).join('')}</tbody></table>
-  <footer>Arrive 15 minutes before the start. Bring only the equipment you're allowed.</footer></article>`;
+  <footer>Please arrive 15 minutes before the start time. Bring only allowed equipment.</footer></article>`;
 }
 function renderSlips(){
   const sel=$('#slipgroup'),list=$('#sliplist');
@@ -658,7 +713,7 @@ function doPrint(html,landscape){
   $('#pagesize').textContent=`@page{size:A4 ${landscape?'landscape':'portrait'};margin:10mm}`;
   try{window.print()}catch{}
 }
-const sheetHead=(title,sub)=>`<h1>${esc(title)}</h1><p class="sub">${sub}</p>`;
+const sheetHead=(title,sub)=>`<div class="shead"><div><h1>${esc(title)}</h1><p class="sub">${sub}</p></div><img src="assets/school-logo.png" alt=""></div>`;
 function planSheet(s,room){
   const ex=[...new Set(room.seats.map(x=>x.it.e))].map(e=>esc(examLabel(e))).join(' · ');
   // Up to 10 columns of desks per landscape page, so names stay readable in big halls.
@@ -674,8 +729,8 @@ function planSheet(s,room){
 function regSheet(s,room){
   const rows=regRows(room);
   return `<section class="sheet">${sheetHead('Register: '+room.r.name,`${esc(sessLabel(s))} · ${[...new Set(rows.map(x=>x.it.e))].map(e=>esc(examLabel(e))).join(' · ')}`)}
-   <table><thead><tr><th>Seat</th><th>Cand. no.</th><th>Name</th><th>Exam</th><th>Arrangement</th><th>Present</th><th>Absent</th></tr></thead><tbody>${rows.map(({it,seat})=>`<tr><td>${seat}</td><td>${esc(it.c.cnum)}</td><td>${esc(it.c.name)}</td><td>${esc(examLabel(it.e))}</td><td>${esc(it.cat)}</td><td></td><td></td></tr>`).join('')}</tbody></table>
-   <div class="sign"><div>Invigilator</div><div>Start time</div><div>Finish time</div></div></section>`;
+   <table><thead><tr><th>Seat</th><th>Cand. no.</th><th>Name</th><th>Exam / subject</th><th>Arrangement</th><th>Present</th><th>Absent</th></tr></thead><tbody>${rows.map(({it,seat})=>`<tr><td>${seat}</td><td>${esc(it.c.cnum)}</td><td>${esc(it.c.name)}</td><td>${esc(subjOf(it))}</td><td>${esc(it.cat)}</td><td></td><td></td></tr>`).join('')}</tbody></table>
+   <div class="sign"><div>Invigilator signature</div><div>Date</div><div>Start time</div><div>Finish time</div></div></section>`;
 }
 function noneSheet(s){
   return `<section class="sheet">${sheetHead('Candidates without a seat',esc(sessLabel(s)))}<table><thead><tr><th>Cand. no.</th><th>Name</th><th>Exam</th><th>Arrangement</th><th>Why</th></tr></thead><tbody>${s.nowhere.map(it=>`<tr><td>${esc(it.c.cnum)}</td><td>${esc(it.c.name)}</td><td>${esc(examLabel(it.e))}</td><td>${esc(it.cat)}</td><td>${esc(it.why)}</td></tr>`).join('')}</tbody></table></section>`;
@@ -725,7 +780,7 @@ function openFile(f){
       const wb=XLSX.read(new Uint8Array(rd.result),{type:'array',cellNF:true});
       const b=readBook(wb,f.name,false);
       if(!b.exams.length){$('#bar').innerHTML=`<span class="warn">No candidates found in ${esc(f.name)}.</span><span class="note">Each sheet needs a heading row with a name column (Full Name, or Surname and Forename) and one more, such as Candidate Number or Reg Group.</span>`;return}
-      book=b;view={sess:null,room:null,hl:null};refresh();
+      book=b;view={sess:null,room:null,hl:null,pick:new Set()};refresh();
     }catch(err){$('#bar').innerHTML=`<span class="warn">Couldn't read ${esc(f.name)}: ${esc(err.message||err)}</span>`}
   };
   rd.readAsArrayBuffer(f);
@@ -741,6 +796,7 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button,[data-hit]');if(!t)return;
   const d=t.dataset;
   if(d.open){$('#file').click()}
+  else if(d.clearpick){view.pick.clear();view.sess=null;view.room=null;build();renderRooms()}
   else if(d.sess){view.sess=d.sess;view.room=null;view.hl=null;renderRooms()}
   else if(d.room){view.room=d.room;view.hl=null;renderRooms()}
   else if(d.print){
@@ -786,6 +842,10 @@ document.addEventListener('change',e=>{
     else if(d.f==='name'){if(t.value.trim())r.name=t.value.trim();else t.value=r.name}
     else r[d.f]=t.value;
     saveS();build();renderBar();
+  }else if(d.pick){
+    if(t.checked)view.pick.add(d.pick);else view.pick.delete(d.pick);
+    view.sess=view.pick.size?'pick':null;view.room=null;view.hl=null;build();renderBar();renderRooms();
+    document.querySelector(`input[data-pick="${CSS.escape(d.pick)}"]`)?.focus();
   }else if(t.id==='slipgroup')renderSlips();
 });
 $('#catform').addEventListener('submit',e=>{e.preventDefault();const v=$('#newcat').value.trim();if(v&&!S.cats.some(c=>c.toLowerCase()===v.toLowerCase())){S.cats.push(v);saveS();$('#newcat').value='';refresh()}});
