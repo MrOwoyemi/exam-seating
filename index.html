@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exam seating</title>
+<meta name="description" content="Open an exams spreadsheet, put candidates into rooms and seats, and print seating plans, registers, candidate slips and the timetable. Spreadsheets are read in the browser and never uploaded.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#221f1c);--ink:light-dark(#141210,#eeebe6);
+ --mute:light-dark(#5f5a53,#a7a097);--line:light-dark(#d3cec6,#3a3632);--soft:light-dark(#f3f1ed,#1d1a18);
+ --acc:light-dark(#c8371e,#e8593e);--accsoft:light-dark(#f7ddd7,#4a2219);
+ --e0:light-dark(#f6cfc6,#5a2a21);--e1:light-dark(#cbdaf2,#22355a);--e2:light-dark(#f1e1a5,#4e4317);
+ --e3:light-dark(#d3e6d1,#243f27);--e4:light-dark(#e4d1ec,#3f2a4a);--e5:light-dark(#f1d5b5,#4d3318)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border:1px solid var(--ink);border-radius:6px;background:var(--panel);cursor:pointer;font-weight:500;white-space:nowrap;text-decoration:none}
+button:hover,.btn:hover{background:var(--soft)}
+button.main,.btn.main{background:var(--acc);border-color:var(--acc);color:#fff}
+button.main:hover,.btn.main:hover{filter:brightness(1.08)}
+button.quiet{border-color:var(--line)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select{min-height:44px;font-size:16px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+input[type=checkbox]{min-height:0;width:22px;height:22px;accent-color:var(--acc)}
+.scroll{overflow-x:auto}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+
+/* header */
+.top{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding-block:10px}
+@media(max-width:820px){.top{position:static}}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;color:var(--bg)}
+.brand svg{flex:none}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav a{color:var(--bg);text-decoration:none;padding:10px 12px;border-radius:6px;opacity:.75}
+nav a:hover{opacity:1;background:color-mix(in srgb,var(--bg) 12%,transparent)}
+nav a[aria-current]{opacity:1;background:var(--acc);color:#fff}
+.find{flex:1 1 220px;display:flex;position:relative;max-width:380px;margin-left:auto}
+.find input{width:100%;background:var(--panel);color:var(--ink);border-color:transparent}
+.top .btn{border-color:var(--bg);background:transparent;color:var(--bg)}
+.top .btn:hover{background:color-mix(in srgb,var(--bg) 12%,transparent)}
+#results{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 30px #0004;max-height:60vh;overflow:auto;display:none}
+#results.open{display:block}
+#results button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;white-space:normal;padding:10px 14px;height:auto;line-height:1.35}
+#results p{margin:0;padding:12px 14px;color:var(--mute)}
+
+/* status */
+#bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;padding-block:12px;border-bottom:1px solid var(--line);background:var(--panel)}
+#bar .file{font-weight:700}
+#bar .note{color:var(--mute)}
+.warn{color:var(--acc);font-weight:500}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:99px;background:var(--accsoft);color:var(--ink);font-size:14px}
+
+main{padding-block:22px 40px;max-width:1500px;margin:0 auto}
+section[hidden]{display:none}
+
+/* rooms view */
+.rooms{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:820px){.rooms{grid-template-columns:minmax(0,1fr)}}
+.sessions{display:flex;flex-direction:column;gap:8px}
+.sessions h2,.side h2{font-size:14px;color:var(--mute);font-weight:500;margin:0 0 4px}
+.sess{display:block;text-align:left;white-space:normal;height:auto;padding:12px 14px;border:1px solid var(--line);background:var(--panel);line-height:1.35}
+.sess strong{display:block;font-size:17px}
+.sess span{display:block;color:var(--mute);font-size:14px}
+.sess[aria-pressed=true]{border:2px solid var(--ink);padding:11px 13px}
+.sess .warn{font-size:14px}
+@media(max-width:820px){.sessions{flex-direction:row;overflow-x:auto;padding-bottom:4px}.sess{flex:0 0 220px}}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:22px}
+.card{display:block;text-align:left;height:auto;white-space:normal;padding:12px 14px;border:1px solid var(--line);background:var(--panel);line-height:1.3}
+.card>span,.card strong{display:block}
+.card strong{font-size:17px}
+.card .n{font-size:28px;font-weight:700;letter-spacing:-.02em}
+.card .n small{font-size:15px;font-weight:400;color:var(--mute)}
+.card .use{font-size:13px;color:var(--mute)}
+.meter{height:6px;background:var(--soft);border-radius:3px;margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--ink)}
+.card.full .meter i{background:var(--acc)}
+.card[aria-pressed=true]{border:2px solid var(--ink);padding:11px 13px}
+.card.none{border-color:var(--acc);background:var(--accsoft)}
+
+.roomhead{display:flex;flex-wrap:wrap;align-items:end;gap:10px 16px;margin-bottom:12px}
+.roomhead h1{font-size:clamp(30px,4vw,46px);letter-spacing:-.02em}
+.roomhead p{margin:0;color:var(--mute);flex:1 1 220px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.keys{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 10px;font-size:14px}
+.keys span{display:inline-flex;align-items:center;gap:6px}
+.keys i{width:16px;height:16px;border-radius:3px;border:1px solid var(--line)}
+
+.planbox{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.front{background:var(--ink);color:var(--bg);text-align:center;font-weight:700;padding:8px;border-radius:5px;margin-bottom:14px;letter-spacing:.02em}
+.grid{display:grid;gap:8px}
+.seat{border:1px solid var(--line);border-radius:6px;min-height:84px;padding:6px 8px;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.25;background:var(--soft)}
+.seat b{font-size:13px;color:var(--mute);font-weight:500}
+.seat span{font-weight:700;font-size:14px;overflow-wrap:anywhere}
+.seat small{color:var(--mute);font-size:13px}
+.seat.empty{background:transparent;border-style:dashed}
+.seat.gone{visibility:hidden}
+.seat.hl{outline:3px solid var(--acc);outline-offset:1px}
+.e0{background:var(--e0)}.e1{background:var(--e1)}.e2{background:var(--e2)}.e3{background:var(--e3)}.e4{background:var(--e4)}.e5{background:var(--e5)}
+.seat:not(.empty) b,.seat:not(.empty) small{color:var(--ink);opacity:.8}
+.trim{margin:10px 0 0;color:var(--mute);font-size:14px}
+
+h3.sub{font-size:22px;margin:30px 0 10px}
+table{width:100%;border-collapse:collapse;background:var(--panel)}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:14px;color:var(--mute);font-weight:500;background:var(--soft)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.tick{width:28px;height:22px;border:1.5px solid var(--ink);border-radius:3px;display:inline-block}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+
+.empty-state{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:28px;text-align:center}
+.empty-state h2{font-size:26px;margin-bottom:8px}
+.empty-state p{color:var(--mute);margin:0 auto 14px;max-width:56ch}
+
+/* exams, slips, setup */
+.pagehead{display:flex;flex-wrap:wrap;align-items:end;gap:10px 18px;margin-bottom:16px}
+.pagehead h1{font-size:clamp(30px,4vw,46px);letter-spacing:-.02em}
+.pagehead p{margin:0;color:var(--mute);flex:1 1 280px;max-width:70ch}
+.edit td input:not([type=checkbox]){width:100%}
+.edit td.w-name{min-width:200px}
+.edit td.w-date{min-width:150px}
+.edit td.w-time{min-width:110px}
+.edit td.w-dur{min-width:110px}
+.src{font-size:14px;color:var(--mute)}
+.off td:not(:first-child){opacity:.45}
+
+.slips{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:14px}
+.slip{background:var(--panel);border:1.5px solid var(--ink);border-radius:8px;padding:14px 16px}
+.slip header{display:flex;justify-content:space-between;gap:10px;border-bottom:1.5px solid var(--ink);padding-bottom:8px;margin-bottom:6px}
+.slip header strong{font-size:18px}
+.slip table{background:transparent;font-size:14px}
+.slip th{background:transparent;padding:5px 4px}
+.slip td{padding:6px 4px}
+.slip footer{font-size:13px;color:var(--mute);margin-top:8px}
+
+.setup{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:900px){.setup{grid-template-columns:minmax(0,1fr)}}
+.setup td input{width:100%}
+.setup td.w-cap,.setup td.w-rows{width:96px}
+.cats{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.cats li{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
+.cats li span{flex:1;font-weight:500}
+.cats li span em{font-style:normal;color:var(--mute);font-weight:400;margin-right:8px}
+.cats button{min-width:44px;padding:0 10px}
+.row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.row input{flex:1 1 160px}
+.help{color:var(--mute);font-size:15px;max-width:62ch}
+footer.page{padding-block:20px 30px;color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+
+#drop{position:fixed;inset:0;background:color-mix(in srgb,var(--acc) 85%,transparent);color:#fff;display:none;place-items:center;font-size:32px;font-weight:700;z-index:20}
+#drop.on{display:grid}
+
+/* print */
+#print{display:none}
+@media print{
+ body{background:#fff;color:#000;font-size:12pt}
+ body>*:not(#print){display:none!important}
+ #print{display:block}
+ .sheet{break-after:page;color:#000}
+ .sheet:last-child{break-after:auto}
+ .sheet h1{font-size:20pt;margin:0 0 2pt}
+ .sheet .sub{font-size:11pt;margin:0 0 10pt;color:#333}
+ .sheet .front{background:#000;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact;padding:4pt;margin-bottom:8pt}
+ .sheet .grid{gap:4pt}
+ .sheet .seat{min-height:0;height:auto;overflow:hidden;border:1px solid #000;padding:2pt 4pt;background:#fff!important;font-size:8pt;gap:0}
+ .sheet .seat b{color:#000;font-size:8pt}
+ .sheet .seat span{font-size:9pt}
+ .sheet .seat small{color:#000;font-size:7.5pt}
+ .sheet .seat.empty{border:1px dashed #888}
+ .sheet .seat.mark{border-width:2px}
+ .sheet .seat .tag{font-weight:700}
+ .sheet table{background:#fff}
+ .sheet th,.sheet td{border:1px solid #000;padding:5pt 6pt;font-size:10.5pt;color:#000;background:#fff}
+ .sheet .tick{border-color:#000}
+ .sheet .sign{display:flex;justify-content:space-between;gap:20pt;margin-top:26pt;font-size:11pt}
+ .sheet .sign div{flex:1;border-top:1px solid #000;padding-top:4pt}
+ .sheet tr{break-inside:avoid}
+ .slipsheet{display:block}
+ .slipsheet .slip{border:1.5px solid #000;border-radius:0;break-inside:avoid;margin-bottom:12pt;padding:10pt 12pt;background:#fff}
+ .slipsheet .slip header{border-color:#000}
+ .slipsheet .slip th,.slipsheet .slip td{border:0;border-bottom:1px solid #999;font-size:10.5pt}
+ .slipsheet .slip footer{color:#000}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top band">
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="2" y="3" width="26" height="4" rx="1" fill="#c8371e"/><g fill="currentColor"><rect x="3" y="11" width="6" height="5" rx="1"/><rect x="12" y="11" width="6" height="5" rx="1"/><rect x="21" y="11" width="6" height="5" rx="1"/><rect x="3" y="20" width="6" height="5" rx="1"/><rect x="12" y="20" width="6" height="5" rx="1" opacity=".35"/><rect x="21" y="20" width="6" height="5" rx="1"/></g></svg>Exam seating</div>
+  <nav aria-label="Pages">
+    <a href="#rooms">Rooms</a><a href="#exams">Exams</a><a href="#slips">Slips</a><a href="#setup">Set up</a>
+  </nav>
+  <form class="find" id="findform" role="search">
+    <input id="q" type="search" placeholder="Find a candidate by name or number" aria-label="Find a candidate" autocomplete="off">
+    <div id="results" role="listbox" aria-label="Search results"></div>
+  </form>
+  <label class="btn" for="file">Open spreadsheet</label>
+  <input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv" hidden>
+</header>
+<div id="bar" class="band" aria-live="polite"><span class="note">Loading…</span></div>
+
+<main class="band">
+  <section id="v-rooms">
+    <div class="rooms">
+      <div class="sessions" id="sessions"></div>
+      <div id="roomwork"></div>
+    </div>
+  </section>
+
+  <section id="v-exams" hidden>
+    <div class="pagehead">
+      <h1>Exams</h1>
+      <p>One row per sheet in the spreadsheet. Exams with the same date and start time share the rooms, so check these before printing. Your changes are kept in this browser for this spreadsheet.</p>
+      <button class="main" id="printTT">Print timetable</button>
+    </div>
+    <div id="examtable"></div>
+  </section>
+
+  <section id="v-slips" hidden>
+    <div class="pagehead">
+      <h1>Candidate slips</h1>
+      <p>Each candidate's exams, with the room and seat for each one.</p>
+      <select id="slipgroup" aria-label="Which candidates"></select>
+      <button class="main" id="printSlips">Print slips</button>
+    </div>
+    <div id="sliplist"></div>
+  </section>
+
+  <section id="v-setup" hidden>
+    <div class="pagehead">
+      <h1>Set up</h1>
+      <p>Your exam rooms, and which candidates go where when the spreadsheet doesn't say. Kept in this browser.</p>
+    </div>
+    <div class="setup">
+      <div>
+        <div class="box scroll"><table class="stack" id="roomtable"></table></div>
+        <div class="row"><button id="addRoom">Add a room</button><button class="quiet" id="resetRooms">Put back the school's rooms</button></div>
+        <p class="help">Seats are numbered down the first column from the front, up the next, and so on. <b>Rows</b> is how many seats each column has from front to back. Where a spreadsheet has a Location or Room column, candidates go to the room it names. Everyone else goes to the rooms set up for their access arrangement, in the order on the right, then to General rooms, biggest first.</p>
+      </div>
+      <div class="side">
+        <h2>Access arrangements, first match wins</h2>
+        <ul class="cats" id="catlist"></ul>
+        <form class="row" id="catform"><input id="newcat" placeholder="Column heading, e.g. Rest breaks" aria-label="New arrangement"><button>Add</button></form>
+        <p class="help">Each name must match a column heading in the spreadsheet. A candidate counts when that column has anything other than No, blank or 0.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="page band">Spreadsheets are read in this browser and are never uploaded. Closing the tab forgets the candidates; rooms and exam dates stay in this browser.</footer>
+<div id="drop">Drop the spreadsheet to open it</div>
+<div id="print"></div>
+<style id="pagesize"></style>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const store={
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
+};
+
+/* ---------- settings ---------- */
+const SCHOOL_ROOMS=[['Sports Hall',300,'General'],['Main Hall',150,'General'],['Conf Room',30,'Extra Time'],['Meet Room',30,'General'],['INT Room',30,'EAL'],['G10',30,'General'],['G11',30,'General'],['R8',30,'General'],['Library',30,'Computer Use'],['SEN Room',30,'SEN']];
+const SCHOOL_CATS=['Computer Use','EAL','SEN','Extra Time'];
+const defRows=cap=>cap<=12?3:cap<=40?6:10;
+let idn=0;const newId=()=>'r'+Date.now().toString(36)+(idn++);
+const schoolSettings=()=>({rooms:SCHOOL_ROOMS.map(([name,cap,use])=>({id:newId(),name,cap,rows:defRows(cap),use})),cats:[...SCHOOL_CATS]});
+let S=store.get('es.settings',null);
+if(!S||!Array.isArray(S.rooms)||!Array.isArray(S.cats))S=schoolSettings();
+let M=store.get('es.meta',{});
+const saveS=()=>store.set('es.settings',S);
+const saveM=()=>store.set('es.meta',M);
+const useOf=r=>S.cats.includes(r.use)?r.use:'General';
+
+/* ---------- reading a spreadsheet ---------- */
+const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+const DAY=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function iso(y,mo,d){if(mo<1||mo>12||d<1||d>31)return'';const t=new Date(y,mo-1,d);if(t.getMonth()!==mo-1)return'';return `${y}-${pad(mo)}-${pad(d)}`}
+function parseDate(s){
+  s=String(s||'').toLowerCase();
+  let m=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return iso(+m[1],+m[2],+m[3]);
+  m=s.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})/);if(m){let y=+m[3];if(y<100)y+=2000;return iso(y,+m[2],+m[1])}
+  m=s.match(/(\d{1,2})(?:st|nd|rd|th)?\s+([a-z]{3})[a-z]*\.?,?\s+(\d{4})/);if(m&&MON.includes(m[2]))return iso(+m[3],MON.indexOf(m[2])+1,+m[1]);
+  return'';
+}
+function parseTime(s){
+  s=String(s||'').toLowerCase().replace(/start(s|ing)?(\s*time)?\s*:?/,' ');
+  const m=s.match(/(\d{1,2})[:.](\d{2})\s*(a\.?m\.?|p\.?m\.?)?/)||s.match(/(\d{1,2})()\s*(a\.?m\.?|p\.?m\.?)/);
+  if(!m){if(/\bam\b/.test(s))return'09:00';if(/\bpm\b/.test(s))return'13:30';return''}
+  let h=+m[1];const mi=+(m[2]||0),ap=(m[3]||'').replace(/\./g,'');
+  if(ap==='pm'&&h<12)h+=12;if(ap==='am'&&h===12)h=0;if(!ap&&h>=1&&h<=7)h+=12;
+  return h>23||mi>59?'':pad(h)+':'+pad(mi);
+}
+const fmtDate=d=>{if(!d)return'No date';const[y,m,dd]=d.split('-').map(Number);const t=new Date(y,m-1,dd);return `${DAY[t.getDay()]} ${dd} ${MON[m-1][0].toUpperCase()+MON[m-1].slice(1)} ${y}`};
+const fmtTime=t=>{if(!t)return'';let[h,m]=t.split(':').map(Number);const ap=h>=12?'pm':'am';h=h%12||12;return `${h}:${pad(m)}${ap}`};
+
+function cellText(c){
+  if(!c||c.t==='e'||c.t==='z')return'';
+  if(c.t==='n'){
+    if(c.z&&typeof c.z==='string'&&XLSX.SSF.is_date(c.z)){
+      const d=XLSX.SSF.parse_date_code(c.v);if(!d)return String(c.v);
+      const t=(d.H||d.M)?`${pad(d.H)}:${pad(d.M)}`:'';
+      if(c.v<1)return t;
+      return `${pad(d.d)}/${pad(d.m)}/${d.y}`+(t?' '+t:'');
+    }
+    return String(c.w??c.v).trim();
+  }
+  if(c.t==='b')return c.v?'yes':'no';
+  return String(c.v??'').trim();
+}
+function sheetRows(ws){
+  if(!ws||!ws['!ref'])return[];
+  const r=XLSX.utils.decode_range(ws['!ref']),rows=[];
+  for(let R=r.s.r;R<=r.e.r;R++){const row=[];for(let C=r.s.c;C<=r.e.c;C++)row.push(cellText(ws[XLSX.utils.encode_cell({r:R,c:C})]));rows.push(row)}
+  return rows;
+}
+const norm=h=>String(h||'').toLowerCase().replace(/\s+/g,' ').trim();
+const ROLES=[
+  ['surname',h=>/surname|last ?name|family name/.test(h)],
+  ['forename',h=>/forename|first ?name|given name|preferred name/.test(h)],
+  ['cnum',h=>/^(cand(idate)?\.?\s*(no|num|number|#)?\.?|exam (no|number)\.?)$/.test(h)||(/cand/.test(h)&&/\b(no|num|number)\b/.test(h)&&!/name/.test(h))],
+  ['fullname',h=>/name/.test(h)&&!/subject|exam|paper|course|room|unit|component|board|teacher|file|qualification/.test(h)],
+  ['loc',h=>/location|\broom\b|venue/.test(h)],
+  ['seat',h=>/\bseat\b/.test(h)],
+  ['date',h=>/date/.test(h)],
+  ['time',h=>/start|time/.test(h)&&!/extra|access|rest/.test(h)],
+  ['dur',h=>/duration|length/.test(h)],
+  ['code',h=>/component|paper|unit|code|option|entry/.test(h)],
+  ['subj',h=>/subject|qualification|course|title|exam|award/.test(h)],
+  ['tier',h=>/tier|level/.test(h)],
+  ['reg',h=>/\breg\b|registration|tutor|form|class|year|group|house/.test(h)],
+  ['uci',h=>/\buci\b|\buln\b|\bupn\b/.test(h)]
+];
+function mapCols(row){
+  const cols={};
+  row.forEach((raw,i)=>{const h=norm(raw);if(!h)return;for(const[role,test]of ROLES){if(test(h)){if(cols[role]==null)cols[role]=i;break}}});
+  return cols;
+}
+const ALIASES={'computer use':['computer use','computer','laptop','word processor','wp'],'extra time':['extra time','25%','additional time'],'sen':['sen','send'],'eal':['eal']};
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function catColumn(cat,heads){
+  const names=ALIASES[cat.toLowerCase()]||[cat.toLowerCase()];
+  for(const n of names){const re=new RegExp('(^|[^a-z0-9])'+reEsc(n)+'($|[^a-z0-9])');const i=heads.findIndex(h=>re.test(h));if(i>=0)return i}
+  return -1;
+}
+const NO=new Set(['','no','n','false','0','-','none','nan','n/a','na','x0']);
+const truthy=v=>!NO.has(norm(v));
+
+function readMeta(rows){
+  const meta={date:'',time:'',dur:'',name:''};
+  const first=rows[0]||[];
+  const commaCell=first.find(v=>v.length>10&&v.includes(','));
+  if(commaCell){
+    const p=commaCell.split(',').map(s=>s.trim());
+    if(p[0])meta.date=p[0];if(p[1])meta.name=p[1];
+    if(p[2])meta.time=p[2].replace(/^start:?/i,'').trim();
+    if(p[3])meta.dur=p[3].replace(/^duration:?/i,'').trim();
+  }
+  for(const row of rows){
+    const v=row.filter(x=>x&&norm(x)!=='nan');
+    v.forEach((cell,i)=>{
+      const l=cell.toLowerCase();const after=k=>{let x=cell.slice(l.indexOf(k)+k.length).trim();if(!x&&i+1<v.length)x=v[i+1];return x};
+      if(l.includes('date:')){const x=after('date:');if(x)meta.date=x}
+      else if(!meta.date&&parseDate(cell)&&cell.length<24)meta.date=cell;
+      if(l.includes('start:')||l.includes('time:')){const x=after(l.includes('start:')?'start:':'time:');if(x)meta.time=x}
+      else if(!meta.time&&/\d/.test(l)&&/\b(am|pm)\b|\d(am|pm)/.test(l)&&!commaCell)meta.time=cell;
+      if(l.includes('duration:')||l.includes('length:')){const x=after(l.includes('duration:')?'duration:':'length:');if(x)meta.dur=x}
+      if(l.includes('paper:')||l.includes('component:')||l.includes('exam:')){const k=['paper:','component:','exam:'].find(k=>l.includes(k));const x=after(k);if(x)meta.name=x}
+    });
+  }
+  return meta;
+}
+
+function readSheet(fileName,sheet,rows){
+  let hi=-1,cols=null;
+  for(let i=0;i<Math.min(20,rows.length);i++){
+    const c=mapCols(rows[i]);
+    const known=['cnum','reg','loc','subj','code','forename','surname','fullname','tier'].filter(k=>c[k]!=null).length;
+    if((c.fullname!=null||c.surname!=null)&&known>=2){hi=i;cols=c;break}
+  }
+  if(hi<0)return null;
+  const meta=readMeta(rows.slice(0,hi));
+  const heads=rows[hi].map(norm);
+  const get=(row,k)=>cols[k]==null?'':(row[cols[k]]||'').trim();
+  const cands=[];
+  for(const row of rows.slice(hi+1)){
+    let name='';
+    if(cols.fullname!=null)name=get(row,'fullname');
+    else{const s=get(row,'surname'),f=get(row,'forename');name=s&&f?`${s}, ${f}`:s||f}
+    if(!name||['nan','nat'].includes(norm(name))||norm(name)===heads[cols.fullname??cols.surname])continue;
+    let cnum=get(row,'cnum');if(/^\d+\.0+$/.test(cnum))cnum=cnum.replace(/\.0+$/,'');
+    cands.push({name,cnum,reg:get(row,'reg'),subj:get(row,'subj'),code:get(row,'code'),tier:get(row,'tier'),loc:get(row,'loc'),row});
+    if(!meta.date&&cols.date!=null)meta.date=get(row,'date');
+    if(!meta.time&&cols.time!=null)meta.time=get(row,'time');
+    if(!meta.dur&&cols.dur!=null)meta.dur=get(row,'dur');
+  }
+  if(!cands.length)return null;
+  const num=c=>/^\d+$/.test(c.cnum)?+c.cnum:Infinity;
+  cands.sort((a,b)=>num(a)-num(b)||a.cnum.localeCompare(b.cnum)||a.name.localeCompare(b.name));
+  return{key:fileName+'|'+sheet,sheet,heads,cands,hasLoc:cols.loc!=null,
+    skip:/master|exam location|catch.?up/i.test(sheet),
+    parsed:{name:meta.name||sheet,date:parseDate(meta.date),time:parseTime(meta.time),dur:String(meta.dur||'').replace(/^duration:?/i,'').trim()}};
+}
+function readBook(wb,fileName,sample){
+  const exams=[],notRead=[];
+  for(const sn of wb.SheetNames){const e=readSheet(fileName,sn,sheetRows(wb.Sheets[sn]));if(e)exams.push(e);else notRead.push(sn)}
+  return{file:fileName,sample,exams,notRead};
+}
+const eff=e=>({include:!e.skip,...e.parsed,...(M[e.key]||{})});
+
+/* ---------- seating ---------- */
+function matchRoom(loc,rooms){
+  const k=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+  const l=k(loc);if(!l)return null;
+  return rooms.find(x=>k(x.r.name)===l)||rooms.find(x=>{const n=k(x.r.name);return n.length>2&&(l.startsWith(n)||n.startsWith(l))})||null;
+}
+function layout(groups,cap,rows){
+  for(const mode of[2,1,0]){
+    const out=[];let p=0,ok=true;
+    groups.forEach((g,gi)=>{
+      if(!ok)return;
+      if(gi&&mode){if(p%rows)p+=rows-p%rows;if(mode===2)p+=rows}
+      for(const it of g){if(p>=cap){ok=false;return}out.push({it,seat:++p})}
+    });
+    if(ok)return{seats:out,extra:[],mode};
+  }
+  const all=groups.flat();
+  return{seats:all.slice(0,cap).map((it,i)=>({it,seat:i+1})),extra:all.slice(cap),mode:0};
+}
+let R={sessions:[],where:new Map(),unknown:new Set()};
+function allocate(exams){
+  const rooms=S.rooms.map(r=>({r,list:[],seats:[],mode:2}));
+  const nowhere=[],pool=[];
+  exams.forEach((e,ei)=>{
+    const cc=S.cats.map(cat=>[cat,catColumn(cat,e.heads)]).filter(x=>x[1]>=0);
+    e.cands.forEach(c=>{
+      const cat=(cc.find(([,i])=>truthy(c.row[i]))||[''])[0];
+      const it={e,ei,c,cat};
+      if(c.loc){const m=matchRoom(c.loc,rooms);if(m)m.list.push(it);else{R.unknown.add(c.loc);nowhere.push({...it,why:`“${c.loc}” isn't one of your rooms`})}}
+      else pool.push(it);
+    });
+  });
+  const buckets=new Map([...S.cats,'General'].map(k=>[k,[]]));
+  pool.forEach(it=>buckets.get(it.cat||'General').push(it));
+  for(const cat of[...S.cats,'General']){
+    let list=buckets.get(cat);
+    const target=rooms.filter(x=>useOf(x.r)===cat).sort((a,b)=>cat==='General'?b.r.cap-a.r.cap:a.r.cap-b.r.cap);
+    for(const x of target){if(!list.length)break;const space=x.r.cap-x.list.length;if(space>0){x.list.push(...list.slice(0,space));list=list.slice(space)}}
+    if(list.length){if(cat!=='General')buckets.get('General').push(...list);else list.forEach(it=>nowhere.push({...it,why:cat&&it.cat?`No room left for ${it.cat} or General`:'No space left in the General rooms'}))}
+  }
+  for(const x of rooms){
+    if(!x.list.length)continue;
+    const num=it=>/^\d+$/.test(it.c.cnum)?+it.c.cnum:Infinity;
+    x.list.sort((a,b)=>a.ei-b.ei||num(a)-num(b)||a.c.name.localeCompare(b.c.name));
+    const groups=[];x.list.forEach(it=>{const g=groups[groups.length-1];if(g&&g[0].ei===it.ei)g.push(it);else groups.push([it])});
+    const L=layout(groups,x.r.cap,Math.max(1,x.r.rows|0));
+    x.seats=L.seats;x.mode=L.mode;
+    L.extra.forEach(it=>nowhere.push({...it,why:`${x.r.name} is full (${x.r.cap} seats)`}));
+  }
+  return{rooms:rooms.filter(x=>x.seats.length),nowhere};
+}
+function build(){
+  R={sessions:[],where:new Map(),unknown:new Set()};
+  if(!book)return;
+  const groups=new Map();
+  book.exams.forEach(e=>{const m=eff(e);if(!m.include)return;const k=m.date?m.date+'T'+(m.time||'99:99'):'~'+e.key;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e)});
+  R.sessions=[...groups.entries()].sort((a,b)=>a[0]<b[0]?-1:1).map(([key,ex])=>{
+    ex.sort((a,b)=>eff(a).name.localeCompare(eff(b).name));
+    const m=eff(ex[0]);const s={key,exams:ex,date:m.date,time:m.time,...allocate(ex)};
+    s.rooms.forEach(x=>x.seats.forEach(({it,seat})=>R.where.set(it.c,{s,room:x.r,seat,it})));
+    s.nowhere.forEach(it=>R.where.set(it.c,{s,room:null,seat:null,it}));
+    return s;
+  });
+}
+const sessLabel=s=>s.date?`${fmtDate(s.date)}${s.time?' · '+fmtTime(s.time):''}`:eff(s.exams[0]).name;
+const examLabel=e=>eff(e).name;
+
+/* ---------- views ---------- */
+let view={sess:null,room:null,hl:null};
+function curSession(){return R.sessions.find(s=>s.key===view.sess)||R.sessions[0]||null}
+
+function renderBar(){
+  const b=$('#bar');
+  if(!book){b.innerHTML='<span class="note">No spreadsheet open.</span>';return}
+  const n=book.exams.reduce((t,e)=>t+(eff(e).include?e.cands.length:0),0);
+  const out=R.sessions.reduce((t,s)=>t+s.nowhere.length,0);
+  let h=book.sample
+    ?`<span class="file">Sample exams</span><span class="note">Invented candidates, so you can see how it works. Open your spreadsheet to replace them.</span>`
+    :`<span class="file">${esc(book.file)}</span><span class="note">${book.exams.filter(e=>eff(e).include).length} exams · ${R.sessions.length} sessions · ${n} entries</span>`;
+  if(out)h+=`<span class="warn">${out} without a seat</span>`;
+  if(R.unknown.size)h+=`<span class="chip">Rooms in the spreadsheet you haven't set up: ${[...R.unknown].map(esc).join(', ')}</span><button class="quiet" id="addUnknown">Add them</button>`;
+  const skipped=book.notRead.filter(n=>!/^sheet\d*$/i.test(n));
+  if(skipped.length)h+=`<span class="note">Not read (no list of candidates found): ${skipped.map(esc).join(', ')}</span>`;
+  b.innerHTML=h;
+}
+
+function renderRooms(){
+  const sl=$('#sessions'),w=$('#roomwork');
+  if(!book||!R.sessions.length){
+    sl.innerHTML='';
+    w.innerHTML=`<div class="empty-state"><h2>Open your exams spreadsheet</h2><p>An Excel workbook with one sheet per exam: a row for each candidate with their name and candidate number, and above it the date, start time and length. A Location or Room column puts candidates in those rooms.</p><label class="btn main" for="file">Open spreadsheet</label></div>`;
+    return;
+  }
+  const s=curSession();view.sess=s.key;
+  sl.innerHTML='<h2>Sessions</h2>'+R.sessions.map(x=>{
+    const n=x.rooms.reduce((t,r)=>t+r.seats.length,0)+x.nowhere.length;
+    return `<button class="sess" data-sess="${esc(x.key)}" aria-pressed="${x===s}"><strong>${esc(sessLabel(x))}</strong><span>${x.exams.map(e=>esc(examLabel(e))).join('<br>')}</span><span>${n} candidates in ${x.rooms.length} room${x.rooms.length===1?'':'s'}</span>${x.nowhere.length?`<span class="warn">${x.nowhere.length} without a seat</span>`:''}</button>`}).join('');
+
+  let room=s.rooms.find(x=>x.r.id===view.room);
+  const noneSel=view.room==='none'&&s.nowhere.length;
+  if(!room&&!noneSel){room=[...s.rooms].sort((a,b)=>b.seats.length-a.seats.length)[0];view.room=room?room.r.id:(s.nowhere.length?'none':null)}
+  const cards=s.rooms.map(x=>{const f=x.seats.length/x.r.cap;return `<button class="card${f>=1?' full':''}" data-room="${esc(x.r.id)}" aria-pressed="${x===room&&!noneSel}"><strong>${esc(x.r.name)}</strong><span class="n">${x.seats.length}<small> / ${x.r.cap}</small></span><span class="use">${esc(useOf(x.r))}</span><span class="meter"><i style="width:${Math.min(100,f*100).toFixed(1)}%"></i></span></button>`}).join('')
+    +(s.nowhere.length?`<button class="card none" data-room="none" aria-pressed="${!!noneSel}"><strong>Without a seat</strong><span class="n">${s.nowhere.length}</span><span class="use">Needs a room</span></button>`:'');
+  let body='';
+  if(noneSel){
+    body=`<div class="roomhead"><h1>Without a seat</h1><p>${esc(sessLabel(s))}. Add rooms or capacity in Set up, or change the spreadsheet's Location column.</p><div class="acts"><button data-print="regnone">Print list</button></div></div>`+noneTable(s);
+  }else if(room){
+    const ex=[...new Set(room.seats.map(x=>x.it.e))];
+    body=`<div class="roomhead"><h1>${esc(room.r.name)}</h1><p>${esc(sessLabel(s))} · ${room.seats.length} of ${room.r.cap} seats${room.mode===0&&ex.length>1?' · <span class="warn">too full to leave a gap between exams</span>':room.mode===1&&ex.length>1?' · exams start in new columns (too full for an empty column between them)':''}</p>
+      <div class="acts"><button class="main" data-print="plan">Print plan</button><button data-print="reg">Print register</button><button class="quiet" data-print="plans">All plans</button><button class="quiet" data-print="regs">All registers</button></div></div>`
+      +`<div class="keys">${ex.map(e=>`<span><i class="e${e.__c}"></i>${esc(examLabel(e))}</span>`).join('')}</div>`
+      +`<div class="planbox"><div class="scroll">${planGrid(room,true)}</div></div>`
+      +`<h3 class="sub">Register</h3><div class="box scroll">${regTable(room)}</div>`;
+  }
+  w.innerHTML=`<div class="cards">${cards}</div>${body}`;
+  if(view.hl){const el=w.querySelector('.seat.hl');if(el)el.scrollIntoView({block:'center',inline:'center'})}
+}
+function colourExams(){R.sessions.forEach(s=>s.exams.forEach((e,i)=>e.__c=i%6))}
+function planGrid(room,screen){
+  const rows=Math.max(1,room.r.rows|0),cap=room.r.cap;
+  const bySeat=new Map(room.seats.map(x=>[x.seat,x.it]));
+  const last=Math.max(0,...room.seats.map(x=>x.seat));
+  const cols=Math.max(1,Math.min(Math.ceil(cap/rows),Math.ceil(last/rows)));
+  let h='';
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const n=c*rows+(c%2?rows-r:r+1);
+    if(n>cap){h+='<div class="seat gone"></div>';continue}
+    const it=bySeat.get(n);
+    if(!it){h+=`<div class="seat empty"><b>${n}</b></div>`;continue}
+    const hl=screen&&view.hl===it.c?' hl':'';
+    h+=`<div class="seat e${it.e.__c}${hl}"><b>Seat ${n}</b><span>${esc(it.c.name)}</span><small>${esc(it.c.cnum)}${it.c.cnum?' · ':''}${esc(shortExam(it.e))}</small></div>`;
+  }
+  const trimmed=last<cap?`<p class="trim">Seats ${last+1}–${cap} are empty and not shown.</p>`:'';
+  return `<div class="front">Front of the room</div><div class="grid" style="grid-template-columns:repeat(${cols},minmax(${screen?104:0}px,1fr))${screen?'':`;grid-auto-rows:${Math.max(8,Math.min(24,Math.floor(140/rows)))}mm`}">${h}</div>${trimmed}`;
+}
+function shortExam(e){const n=examLabel(e);return n.length>26?n.slice(0,24)+'…':n}
+function regRows(room){return[...room.seats].sort((a,b)=>a.seat-b.seat)}
+function regTable(room){
+  return `<table class="stack"><thead><tr><th class="num">Seat</th><th>Cand. no.</th><th>Name</th><th>Exam</th><th>Arrangement</th><th>Present</th></tr></thead><tbody>${regRows(room).map(({it,seat})=>`<tr><td class="num">${seat}</td><td>${esc(it.c.cnum)}</td><td>${esc(it.c.name)}</td><td>${esc(examLabel(it.e))}</td><td>${esc(it.cat)}</td><td><span class="tick"></span></td></tr>`).join('')}</tbody></table>`;
+}
+function noneTable(s){
+  return `<div class="box scroll"><table class="stack"><thead><tr><th>Cand. no.</th><th>Name</th><th>Exam</th><th>Arrangement</th><th>Why</th></tr></thead><tbody>${s.nowhere.map(it=>`<tr><td>${esc(it.c.cnum)}</td><td>${esc(it.c.name)}</td><td>${esc(examLabel(it.e))}</td><td>${esc(it.cat)}</td><td>${esc(it.why)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function renderExams(){
+  const t=$('#examtable');
+  if(!book){t.innerHTML='<div class="empty-state"><h2>No spreadsheet open</h2><p>Open one to see its exams here.</p></div>';return}
+  const sorted=[...book.exams].sort((a,b)=>{const x=eff(a),y=eff(b);return(x.date||'~').localeCompare(y.date||'~')||(x.time||'').localeCompare(y.time||'')||x.name.localeCompare(y.name)});
+  t.innerHTML=`<div class="box scroll"><table class="edit stack"><thead><tr><th>Use</th><th>Sheet</th><th>Exam name</th><th>Date</th><th>Start</th><th>Length</th><th class="num">Entries</th><th>Rooms from</th></tr></thead><tbody>${sorted.map(e=>{
+    const m=eff(e),id=esc(e.key);const withLoc=e.cands.filter(c=>c.loc).length;
+    return `<tr class="${m.include?'':'off'}"><td><input type="checkbox" data-k="${id}" data-f="include" ${m.include?'checked':''} aria-label="Use ${esc(e.sheet)}"></td><td>${esc(e.sheet)}</td>
+    <td class="w-name"><input data-k="${id}" data-f="name" value="${esc(m.name)}" aria-label="Exam name"></td>
+    <td class="w-date"><input type="date" data-k="${id}" data-f="date" value="${esc(m.date)}" aria-label="Date"></td>
+    <td class="w-time"><input type="time" data-k="${id}" data-f="time" value="${esc(m.time)}" aria-label="Start time"></td>
+    <td class="w-dur"><input data-k="${id}" data-f="dur" value="${esc(m.dur)}" aria-label="Length"></td>
+    <td class="num">${e.cands.length}</td><td class="src">${withLoc===e.cands.length?'Spreadsheet':withLoc?`Spreadsheet (${withLoc}), rules (${e.cands.length-withLoc})`:'Your room rules'}</td></tr>`}).join('')}</tbody></table></div>`;
+}
+
+function slipData(){
+  const map=new Map();
+  R.where.forEach((w,c)=>{
+    const k=c.cnum||c.name.toLowerCase();
+    if(!map.has(k))map.set(k,{name:c.name,cnum:c.cnum,reg:c.reg,list:[]});
+    const p=map.get(k);if(!p.reg&&c.reg)p.reg=c.reg;
+    const m=eff(w.it.e);
+    p.list.push({date:m.date,time:m.time,exam:m.name,code:c.code&&!m.name.includes(c.code)?c.code:'',dur:m.dur,room:w.room?w.room.name:'To be confirmed',seat:w.seat??'–',cat:w.it.cat});
+  });
+  const out=[...map.values()];
+  out.forEach(p=>p.list.sort((a,b)=>(a.date||'~').localeCompare(b.date||'~')||(a.time||'').localeCompare(b.time||'')));
+  return out.sort((a,b)=>a.reg.localeCompare(b.reg,undefined,{numeric:true})||a.name.localeCompare(b.name));
+}
+function slipHTML(p){
+  return `<article class="slip"><header><strong>${esc(p.name)}</strong><span>${p.cnum?'Cand. '+esc(p.cnum):''}${p.reg?' · '+esc(p.reg):''}</span></header>
+  <table><thead><tr><th>Date</th><th>Start</th><th>Exam</th><th>Room</th><th>Seat</th></tr></thead><tbody>${p.list.map(x=>`<tr><td>${esc(x.date?fmtDate(x.date):'TBC')}</td><td>${esc(fmtTime(x.time)||'TBC')}</td><td>${x.code?`<b>${esc(x.code)}</b> `:''}${esc(x.exam)}</td><td><b>${esc(x.room)}</b></td><td>${esc(x.seat)}</td></tr>`).join('')}</tbody></table>
+  <footer>Arrive 15 minutes before the start. Bring only the equipment you're allowed.</footer></article>`;
+}
+function renderSlips(){
+  const sel=$('#slipgroup'),list=$('#sliplist');
+  if(!book){list.innerHTML='<div class="empty-state"><h2>No spreadsheet open</h2><p>Open one to make slips.</p></div>';sel.innerHTML='';return}
+  const all=slipData();
+  const groups=[...new Set(all.map(p=>p.reg).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  const keep=sel.value;
+  sel.innerHTML=`<option value="">Everyone (${all.length})</option>`+groups.map(g=>`<option value="${esc(g)}">${esc(g)} (${all.filter(p=>p.reg===g).length})</option>`).join('');
+  if(groups.includes(keep))sel.value=keep;
+  const shown=all.filter(p=>!sel.value||p.reg===sel.value);
+  const first=shown.slice(0,60);
+  list.innerHTML=`<div class="slips">${first.map(slipHTML).join('')}</div>`+(shown.length>first.length?`<p class="trim">Showing ${first.length} of ${shown.length}. Print slips prints them all.</p>`:'');
+}
+
+function renderSetup(){
+  $('#roomtable').innerHTML=`<thead><tr><th>Room</th><th>Seats</th><th>Rows</th><th>Used for</th><th></th></tr></thead><tbody>${S.rooms.map(r=>`<tr>
+   <td><input data-r="${r.id}" data-f="name" value="${esc(r.name)}" aria-label="Room name"></td>
+   <td class="w-cap"><input type="number" min="1" data-r="${r.id}" data-f="cap" value="${r.cap}" aria-label="Seats in ${esc(r.name)}"></td>
+   <td class="w-rows"><input type="number" min="1" data-r="${r.id}" data-f="rows" value="${r.rows}" aria-label="Rows in ${esc(r.name)}"></td>
+   <td><select data-r="${r.id}" data-f="use" aria-label="${esc(r.name)} is used for">${['General',...S.cats].map(c=>`<option ${useOf(r)===c?'selected':''}>${esc(c)}</option>`).join('')}</select></td>
+   <td><button class="quiet" data-del="${r.id}" aria-label="Remove ${esc(r.name)}">Remove</button></td></tr>`).join('')}</tbody>`;
+  $('#catlist').innerHTML=S.cats.map((c,i)=>`<li><span><em>${i+1}</em>${esc(c)}</span><button class="quiet" data-up="${i}" ${i?'':'disabled'} aria-label="Move ${esc(c)} up">↑</button><button class="quiet" data-down="${i}" ${i<S.cats.length-1?'':'disabled'} aria-label="Move ${esc(c)} down">↓</button><button class="quiet" data-cdel="${i}" aria-label="Remove ${esc(c)}">✕</button></li>`).join('');
+}
+
+/* ---------- printing ---------- */
+function doPrint(html,landscape){
+  $('#print').innerHTML=html;
+  $('#pagesize').textContent=`@page{size:A4 ${landscape?'landscape':'portrait'};margin:10mm}`;
+  try{window.print()}catch{}
+}
+const sheetHead=(title,sub)=>`<h1>${esc(title)}</h1><p class="sub">${sub}</p>`;
+function planSheet(s,room){
+  const ex=[...new Set(room.seats.map(x=>x.it.e))].map(e=>esc(examLabel(e))).join(' · ');
+  return `<section class="sheet">${sheetHead(room.r.name,`${esc(sessLabel(s))} · ${ex} · ${room.seats.length} candidates`)}${planGrid(room,false)}</section>`;
+}
+function regSheet(s,room){
+  const rows=regRows(room);
+  return `<section class="sheet">${sheetHead('Register: '+room.r.name,`${esc(sessLabel(s))} · ${[...new Set(rows.map(x=>x.it.e))].map(e=>esc(examLabel(e))).join(' · ')}`)}
+   <table><thead><tr><th>Seat</th><th>Cand. no.</th><th>Name</th><th>Exam</th><th>Arrangement</th><th>Present</th><th>Absent</th></tr></thead><tbody>${rows.map(({it,seat})=>`<tr><td>${seat}</td><td>${esc(it.c.cnum)}</td><td>${esc(it.c.name)}</td><td>${esc(examLabel(it.e))}</td><td>${esc(it.cat)}</td><td></td><td></td></tr>`).join('')}</tbody></table>
+   <div class="sign"><div>Invigilator</div><div>Start time</div><div>Finish time</div></div></section>`;
+}
+function noneSheet(s){
+  return `<section class="sheet">${sheetHead('Candidates without a seat',esc(sessLabel(s)))}<table><thead><tr><th>Cand. no.</th><th>Name</th><th>Exam</th><th>Arrangement</th><th>Why</th></tr></thead><tbody>${s.nowhere.map(it=>`<tr><td>${esc(it.c.cnum)}</td><td>${esc(it.c.name)}</td><td>${esc(examLabel(it.e))}</td><td>${esc(it.cat)}</td><td>${esc(it.why)}</td></tr>`).join('')}</tbody></table></section>`;
+}
+function printTimetable(){
+  if(!book)return;
+  const rows=book.exams.filter(e=>eff(e).include).map(e=>({...eff(e),n:e.cands.length})).sort((a,b)=>(a.date||'~').localeCompare(b.date||'~')||(a.time||'').localeCompare(b.time||'')||a.name.localeCompare(b.name));
+  doPrint(`<section class="sheet">${sheetHead('Exam timetable',book.sample?'Sample exams':esc(book.file))}<table><thead><tr><th>Date</th><th>Start</th><th>Exam</th><th>Length</th><th>Entries</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.date?fmtDate(r.date):'TBC')}</td><td>${esc(fmtTime(r.time)||'TBC')}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.dur||'–')}</td><td>${r.n}</td></tr>`).join('')}</tbody></table></section>`,false);
+}
+function printSlips(){
+  const g=$('#slipgroup').value;const list=slipData().filter(p=>!g||p.reg===g);
+  doPrint(`<section class="sheet slipsheet">${list.map(slipHTML).join('')}</section>`,false);
+}
+
+/* ---------- search ---------- */
+function search(q){
+  const box=$('#results');q=q.trim().toLowerCase();
+  if(!q||!book){box.classList.remove('open');box.innerHTML='';return}
+  const hits=[];
+  R.where.forEach((w,c)=>{if(c.name.toLowerCase().includes(q)||c.cnum.toLowerCase().includes(q))hits.push(w)});
+  hits.sort((a,b)=>a.it.c.name.localeCompare(b.it.c.name)||a.s.key.localeCompare(b.s.key));
+  box.innerHTML=hits.length?hits.slice(0,40).map((w,i)=>`<button type="button" data-hit="${i}"><b>${esc(w.it.c.name)}</b>${w.it.c.cnum?' · '+esc(w.it.c.cnum):''}<br>${esc(examLabel(w.it.e))} · ${esc(sessLabel(w.s))}<br>${w.room?`${esc(w.room.name)}, seat ${w.seat}`:'<span class="warn">No seat yet</span>'}</button>`).join(''):`<p>No one matches “${esc(q)}”.</p>`;
+  box._hits=hits;box.classList.add('open');
+}
+
+/* ---------- routing and events ---------- */
+const VIEWS=['rooms','exams','slips','setup'];
+function route(){
+  const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'rooms';
+  VIEWS.forEach(x=>$('#v-'+x).hidden=x!==v);
+  document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+v));
+  render(v);
+}
+function render(v){
+  v=v||(VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'rooms');
+  colourExams();renderBar();
+  if(v==='rooms')renderRooms();else if(v==='exams')renderExams();else if(v==='slips')renderSlips();else renderSetup();
+}
+const refresh=()=>{build();render()};
+
+function openFile(f){
+  if(!f)return;
+  if(typeof XLSX==='undefined'){$('#bar').innerHTML='<span class="warn">The spreadsheet reader didn\'t load. Check the internet connection and reload the page.</span>';return}
+  const rd=new FileReader();
+  rd.onload=()=>{
+    try{
+      const wb=XLSX.read(new Uint8Array(rd.result),{type:'array',cellNF:true});
+      const b=readBook(wb,f.name,false);
+      if(!b.exams.length){$('#bar').innerHTML=`<span class="warn">No candidates found in ${esc(f.name)}.</span><span class="note">Each sheet needs a heading row with a name column (Full Name, or Surname and Forename) and one more, such as Candidate Number or Reg Group.</span>`;return}
+      book=b;view={sess:null,room:null,hl:null};refresh();
+    }catch(err){$('#bar').innerHTML=`<span class="warn">Couldn't read ${esc(f.name)}: ${esc(err.message||err)}</span>`}
+  };
+  rd.readAsArrayBuffer(f);
+}
+$('#file').addEventListener('change',e=>{openFile(e.target.files[0]);e.target.value=''});
+let dragN=0;
+addEventListener('dragenter',e=>{if([...e.dataTransfer.types].includes('Files')){dragN++;$('#drop').classList.add('on')}});
+addEventListener('dragleave',()=>{if(--dragN<=0){dragN=0;$('#drop').classList.remove('on')}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();dragN=0;$('#drop').classList.remove('on');openFile(e.dataTransfer.files[0])});
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-hit]');if(!t)return;
+  const d=t.dataset;
+  if(d.sess){view.sess=d.sess;view.room=null;view.hl=null;renderRooms()}
+  else if(d.room){view.room=d.room;view.hl=null;renderRooms()}
+  else if(d.print){
+    const s=curSession();if(!s)return;const room=s.rooms.find(x=>x.r.id===view.room);
+    if(d.print==='plan'&&room)doPrint(planSheet(s,room),true);
+    else if(d.print==='reg'&&room)doPrint(regSheet(s,room),false);
+    else if(d.print==='plans')doPrint(s.rooms.map(x=>planSheet(s,x)).join(''),true);
+    else if(d.print==='regs')doPrint(s.rooms.map(x=>regSheet(s,x)).join('')+(s.nowhere.length?noneSheet(s):''),false);
+    else if(d.print==='regnone')doPrint(noneSheet(s),false);
+  }
+  else if(d.hit!=null){
+    const w=$('#results')._hits[+d.hit];if(!w)return;
+    view.sess=w.s.key;view.room=w.room?w.room.id:'none';view.hl=w.it.c;
+    $('#results').classList.remove('open');
+    if(location.hash&&location.hash!=='#rooms')location.hash='#rooms';else renderRooms();
+  }
+  else if(d.del){if(S.rooms.length>1){S.rooms=S.rooms.filter(r=>r.id!==d.del);saveS();refresh()}}
+  else if(d.up!=null||d.down!=null){const i=+(d.up??d.down),j=d.up!=null?i-1:i+1;[S.cats[i],S.cats[j]]=[S.cats[j],S.cats[i]];saveS();refresh()}
+  else if(d.cdel!=null){S.cats.splice(+d.cdel,1);saveS();refresh()}
+  else if(t.id==='addRoom'){S.rooms.push({id:newId(),name:'New room',cap:30,rows:6,use:'General'});saveS();refresh();const ins=document.querySelectorAll('#roomtable input[data-f=name]');ins[ins.length-1]?.select()}
+  else if(t.id==='resetRooms'){
+    if(t.dataset.sure){S=schoolSettings();saveS();refresh()}
+    else{t.dataset.sure='1';t.textContent='Click again to replace your rooms';setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent="Put back the school's rooms"}},4000)}
+  }
+  else if(t.id==='addUnknown'){[...R.unknown].forEach(n=>S.rooms.push({id:newId(),name:n,cap:30,rows:6,use:'General'}));saveS();refresh()}
+  else if(t.id==='printTT')printTimetable();
+  else if(t.id==='printSlips')printSlips();
+});
+document.addEventListener('change',e=>{
+  const t=e.target,d=t.dataset;
+  if(d.k){
+    const ex=book?.exams.find(x=>x.key===d.k);if(!ex)return;
+    M[d.k]={...(M[d.k]||{}),[d.f]:t.type==='checkbox'?t.checked:t.value.trim()};
+    if(d.f==='name'&&!M[d.k].name)delete M[d.k].name;
+    saveM();build();renderBar();renderExams();
+  }else if(d.r){
+    const r=S.rooms.find(x=>x.id===d.r);if(!r)return;
+    if(d.f==='cap'||d.f==='rows'){const n=parseInt(t.value,10);if(n>0)r[d.f]=n;else t.value=r[d.f]}
+    else if(d.f==='name'){if(t.value.trim())r.name=t.value.trim();else t.value=r.name}
+    else r[d.f]=t.value;
+    saveS();build();renderBar();renderSetup();
+  }else if(t.id==='slipgroup')renderSlips();
+});
+$('#catform').addEventListener('submit',e=>{e.preventDefault();const v=$('#newcat').value.trim();if(v&&!S.cats.some(c=>c.toLowerCase()===v.toLowerCase())){S.cats.push(v);saveS();$('#newcat').value='';refresh()}});
+$('#findform').addEventListener('submit',e=>{e.preventDefault();search($('#q').value)});
+$('#q').addEventListener('input',e=>search(e.target.value));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#results').classList.remove('open')});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('.find'))$('#results').classList.remove('open')});
+addEventListener('hashchange',route);
+addEventListener('afterprint',()=>{$('#print').innerHTML=''});
+
+/* ---------- sample workbook (invented people) ---------- */
+function sampleBook(){
+  let seed=7;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648};
+  const F='Amelia Oliver Isla Noah Ava Leo Mia Arlo Freya Theo Grace Oscar Lily Jack Evie Harry Ruby Finley Sophie Alfie Poppy Jacob Ella Henry Daisy Charlie Isabella George Rosie Thomas Maya Ethan Chloe Mason Zara Adam Hannah Kai Layla Reuben'.split(' ');
+  const L='Smith Jones Taylor Brown Williams Wilson Johnson Davies Patel Wright Robinson Thompson Evans Walker White Roberts Green Hall Wood Jackson Clarke Khan Hughes Edwards Turner Hill Moore Cooper Ward Morris King Baker Lewis Harris Scott Begum Okafor Nowak Ali Price'.split(' ');
+  const kids=[];
+  for(let i=0;i<96;i++){const r=rnd();kids.push({n:4101+i,name:`${L[Math.floor(rnd()*L.length)]}, ${F[Math.floor(rnd()*F.length)]}`,reg:'11'+'ABCDEF'[i%6],et:r<.12?'Yes':'',sen:r>.12&&r<.17?'Yes':'',eal:r>.17&&r<.21?'Y':'',cu:r>.21&&r<.26?'Laptop':''})}
+  const H=['Candidate Number','Full Name','Reg Group','Subject','Tier','Extra Time','SEN','EAL','Computer Use'];
+  const body=(list,subj,tier)=>list.map(k=>[k.n,k.name,k.reg,subj,tier,k.et,k.sen,k.eal,k.cu]);
+  const wb=XLSX.utils.book_new();
+  const add=(name,aoa)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),name);
+  add('CS P1',[['12/05/2026, GCSE Computer Science Paper 1, Start: 9:00am, Duration: 1h 30m'],[],H,...body(kids.slice(0,38),'Computer Science','')]);
+  add('Media P1',[['12/05/2026, GCSE Media Studies Paper 1, Start: 9:00am, Duration: 1h 30m'],[],H,...body(kids.slice(38,52),'Media Studies','')]);
+  add('History P2',[['Date:','12/05/2026','Start:','1:30pm','Duration:','1h 45m'],['Paper:','GCSE History Paper 2'],H,...body(kids.slice(20,84),'History','')]);
+  add('Maths P1',[['14/05/2026, GCSE Maths Paper 1 (Non-calculator), Start: 9:00am, Duration: 1h 30m'],[],H,...body(kids.slice(0,96),'Mathematics',''),].map((r,i)=>i>2?(r[4]=i%3?'Higher':'Foundation',r):r));
+  const HL=['Candidate Number','Full Name','Reg Group','Subject','Location'];
+  add('iMedia R093',[['13/05/2026, Creative iMedia R093, Start: 9:00am, Duration: 1h 30m'],[],HL,...kids.slice(52,76).map((k,i)=>[k.n,k.name,k.reg,'Creative iMedia',i<14?'R8':'G10'])]);
+  add('Master',[['All entries'],['Candidate Number','Full Name','Subject'],...kids.slice(0,10).map(k=>[k.n,k.name,'Various'])]);
+  return readBook(wb,'sample',true);
+}
+
+/* ---------- start ---------- */
+if(typeof XLSX==='undefined'){
+  $('#bar').innerHTML='<span class="warn">The spreadsheet reader didn\'t load. Check the internet connection and reload the page.</span>';
+}else{
+  book=sampleBook();build();
+}
+route();
+}
+</script>
+</body>
+</html>
