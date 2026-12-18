@@ -8,6 +8,6 @@ The website version of the Exam Seating Plan desktop app. It's one file, `index.
 - **Slips**: each candidate's exams with room and seat.
 - **Set up**: rooms, seats, rows, and which arrangement each room is for.
 
-Spreadsheets are read in the browser and never uploaded. Room settings and exam-date edits are kept in localStorage; candidate data is never stored. The spreadsheet reader (SheetJS 0.18.5) loads from cdn.jsdelivr.net, so the page needs internet the first time.
+Spreadsheets are read in the browser and never uploaded. Room settings and exam-date edits are kept in localStorage; candidate data is never stored. The spreadsheet reader is SheetJS Community Edition 0.20.3 (Apache 2.0, licence in `vendor/LICENSE`), kept in `vendor/` so school web filters that block CDNs can't break it.
 
 Never commit a real exams spreadsheet to this repo.

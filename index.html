@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Exam seating</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect x='2' y='3' width='26' height='4' rx='1' fill='%23c8371e'/%3E%3Cg fill='%23141210'%3E%3Crect x='3' y='11' width='6' height='5' rx='1'/%3E%3Crect x='12' y='11' width='6' height='5' rx='1'/%3E%3Crect x='21' y='11' width='6' height='5' rx='1'/%3E%3Crect x='3' y='20' width='6' height='5' rx='1'/%3E%3Crect x='21' y='20' width='6' height='5' rx='1'/%3E%3C/g%3E%3C/svg%3E">
 <meta name="description" content="Open an exams spreadsheet, put candidates into rooms and seats, and print seating plans, registers, candidate slips and the timetable. Spreadsheets are read in the browser and never uploaded.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,6 +16,7 @@
  --acc:light-dark(#c8371e,#e8593e);--accsoft:light-dark(#f7ddd7,#4a2219);
  --e0:light-dark(#f6cfc6,#5a2a21);--e1:light-dark(#cbdaf2,#22355a);--e2:light-dark(#f1e1a5,#4e4317);
  --e3:light-dark(#d3e6d1,#243f27);--e4:light-dark(#e4d1ec,#3f2a4a);--e5:light-dark(#f1d5b5,#4d3318)}
+@supports not (color:light-dark(#000,#fff)){:root{--bg:#e7e4df;--panel:#fff;--ink:#141210;--mute:#5f5a53;--line:#d3cec6;--soft:#f3f1ed;--acc:#c8371e;--accsoft:#f7ddd7;--e0:#f6cfc6;--e1:#cbdaf2;--e2:#f1e1a5;--e3:#d3e6d1;--e4:#e4d1ec;--e5:#f1d5b5}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
@@ -202,9 +204,9 @@ footer.page{padding-block:20px 30px;color:var(--mute);font-size:14px;border-top:
   </nav>
   <form class="find" id="findform" role="search">
     <input id="q" type="search" placeholder="Find a candidate by name or number" aria-label="Find a candidate" autocomplete="off">
-    <div id="results" role="listbox" aria-label="Search results"></div>
+    <div id="results" aria-live="polite"></div>
   </form>
-  <label class="btn" for="file">Open spreadsheet</label>
+  <button class="btn" type="button" data-open="1">Open spreadsheet</button>
   <input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv" hidden>
 </header>
 <div id="bar" class="band" aria-live="polite"><span class="note">Loading…</span></div>
@@ -262,7 +264,7 @@ footer.page{padding-block:20px 30px;color:var(--mute);font-size:14px;border-top:
 <div id="print"></div>
 <style id="pagesize"></style>
 
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="vendor/xlsx.full.min.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -358,7 +360,7 @@ function catColumn(cat,heads){
   return -1;
 }
 const NO=new Set(['','no','n','false','0','-','none','nan','n/a','na','x0']);
-const truthy=v=>!NO.has(norm(v));
+const truthy=v=>{const n=norm(v);return!(NO.has(n)||/^(no|none|not)\b/.test(n)||/^0+(\.0+)?\s*%?$/.test(n))};
 
 function readMeta(rows){
   const meta={date:'',time:'',dur:'',name:''};
@@ -402,6 +404,9 @@ function readSheet(fileName,sheet,rows){
     if(cols.fullname!=null)name=get(row,'fullname');
     else{const s=get(row,'surname'),f=get(row,'forename');name=s&&f?`${s}, ${f}`:s||f}
     if(!name||['nan','nat'].includes(norm(name))||norm(name)===heads[cols.fullname??cols.surname])continue;
+    // Summary lines under the list ("Total 28", "Number of entries") are not candidates.
+    const lead=(row.find(v=>String(v||'').trim())||'').trim();
+    if([name,lead].some(v=>/^(total|count|number of|no\. of|entries)\b/i.test(v)))continue;
     let cnum=get(row,'cnum');if(/^\d+\.0+$/.test(cnum))cnum=cnum.replace(/\.0+$/,'');
     cands.push({name,cnum,reg:get(row,'reg'),subj:get(row,'subj'),code:get(row,'code'),tier:get(row,'tier'),loc:get(row,'loc'),row});
     if(!meta.date&&cols.date!=null)meta.date=get(row,'date');
@@ -426,7 +431,10 @@ const eff=e=>({include:!e.skip,...e.parsed,...(M[e.key]||{})});
 function matchRoom(loc,rooms){
   const k=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
   const l=k(loc);if(!l)return null;
-  return rooms.find(x=>k(x.r.name)===l)||rooms.find(x=>{const n=k(x.r.name);return n.length>2&&(l.startsWith(n)||n.startsWith(l))})||null;
+  const exact=rooms.find(x=>k(x.r.name)===l);if(exact)return exact;
+  if(l.length<4)return null;
+  const near=rooms.filter(x=>{const n=k(x.r.name);return n.length>3&&(l.startsWith(n)||n.startsWith(l))});
+  return near.length===1?near[0]:null;
 }
 function layout(groups,cap,rows){
   for(const mode of[2,1,0]){
@@ -441,7 +449,7 @@ function layout(groups,cap,rows){
   const all=groups.flat();
   return{seats:all.slice(0,cap).map((it,i)=>({it,seat:i+1})),extra:all.slice(cap),mode:0};
 }
-let R={sessions:[],where:new Map(),unknown:new Set()};
+let R={sessions:[],where:new Map(),unknown:new Map()};
 function allocate(exams){
   const rooms=S.rooms.map(r=>({r,list:[],seats:[],mode:2}));
   const nowhere=[],pool=[];
@@ -450,7 +458,7 @@ function allocate(exams){
     e.cands.forEach(c=>{
       const cat=(cc.find(([,i])=>truthy(c.row[i]))||[''])[0];
       const it={e,ei,c,cat};
-      if(c.loc){const m=matchRoom(c.loc,rooms);if(m)m.list.push(it);else{R.unknown.add(c.loc);nowhere.push({...it,why:`“${c.loc}” isn't one of your rooms`})}}
+      if(c.loc){const m=matchRoom(c.loc,rooms);if(m)m.list.push(it);else{{const u=c.loc.toLowerCase().replace(/\s+/g," ");if(!R.unknown.has(u))R.unknown.set(u,c.loc)}nowhere.push({...it,why:`“${c.loc}” isn't one of your rooms`})}}
       else pool.push(it);
     });
   });
@@ -474,19 +482,24 @@ function allocate(exams){
   return{rooms:rooms.filter(x=>x.seats.length),nowhere};
 }
 function build(){
-  R={sessions:[],where:new Map(),unknown:new Set()};
+  R={sessions:[],where:new Map(),unknown:new Map()};
   if(!book)return;
   const groups=new Map();
-  book.exams.forEach(e=>{const m=eff(e);if(!m.include)return;const k=m.date?m.date+'T'+(m.time||'99:99'):'~'+e.key;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e)});
+  // Exams share rooms only when both the date and the start time are known and the same.
+  book.exams.forEach(e=>{const m=eff(e);if(!m.include)return;const k=m.date&&m.time?m.date+'T'+m.time:(m.date||'~')+'T99:99|'+e.key;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(e)});
   R.sessions=[...groups.entries()].sort((a,b)=>a[0]<b[0]?-1:1).map(([key,ex])=>{
     ex.sort((a,b)=>eff(a).name.localeCompare(eff(b).name));
     const m=eff(ex[0]);const s={key,exams:ex,date:m.date,time:m.time,...allocate(ex)};
-    s.rooms.forEach(x=>x.seats.forEach(({it,seat})=>R.where.set(it.c,{s,room:x.r,seat,it})));
-    s.nowhere.forEach(it=>R.where.set(it.c,{s,room:null,seat:null,it}));
+    const seen=new Map();
+    const note=w=>{R.where.set(w.it.c,w);const k=personKey(w.it.c);if(!seen.has(k))seen.set(k,[]);seen.get(k).push(w)};
+    s.rooms.forEach(x=>x.seats.forEach(({it,seat})=>note({s,room:x.r,seat,it})));
+    s.nowhere.forEach(it=>note({s,room:null,seat:null,it}));
+    s.clashes=[...seen.values()].filter(l=>l.length>1);
     return s;
   });
 }
-const sessLabel=s=>s.date?`${fmtDate(s.date)}${s.time?' · '+fmtTime(s.time):''}`:eff(s.exams[0]).name;
+const personKey=c=>c.cnum?'n:'+c.cnum:'m:'+c.name.toLowerCase()+'|'+c.reg.toLowerCase();
+const sessLabel=s=>s.date&&s.time?`${fmtDate(s.date)} · ${fmtTime(s.time)}`:s.date?`${fmtDate(s.date)} · no start time`:eff(s.exams[0]).name;
 const examLabel=e=>eff(e).name;
 
 /* ---------- views ---------- */
@@ -502,7 +515,11 @@ function renderBar(){
     ?`<span class="file">Sample exams</span><span class="note">Invented candidates, so you can see how it works. Open your spreadsheet to replace them.</span>`
     :`<span class="file">${esc(book.file)}</span><span class="note">${book.exams.filter(e=>eff(e).include).length} exams · ${R.sessions.length} sessions · ${n} entries</span>`;
   if(out)h+=`<span class="warn">${out} without a seat</span>`;
-  if(R.unknown.size)h+=`<span class="chip">Rooms in the spreadsheet you haven't set up: ${[...R.unknown].map(esc).join(', ')}</span><button class="quiet" id="addUnknown">Add them</button>`;
+  const cl=R.sessions.reduce((t,s)=>t+s.clashes.length,0);
+  if(cl)h+=`<span class="warn">${cl} clash${cl===1?'':'es'}</span>`;
+  const undated=R.sessions.filter(s=>!s.date||!s.time).length;
+  if(undated)h+=`<a class="chip" href="#exams">${undated} exam${undated===1?' has':'s have'} no date or start time</a>`;
+  if(R.unknown.size)h+=`<span class="chip">Rooms in the spreadsheet you haven't set up: ${[...R.unknown.values()].map(esc).join(', ')}</span><button class="quiet" id="addUnknown">Add them</button>`;
   const skipped=book.notRead.filter(n=>!/^sheet\d*$/i.test(n));
   if(skipped.length)h+=`<span class="note">Not read (no list of candidates found): ${skipped.map(esc).join(', ')}</span>`;
   b.innerHTML=h;
@@ -512,21 +529,27 @@ function renderRooms(){
   const sl=$('#sessions'),w=$('#roomwork');
   if(!book||!R.sessions.length){
     sl.innerHTML='';
-    w.innerHTML=`<div class="empty-state"><h2>Open your exams spreadsheet</h2><p>An Excel workbook with one sheet per exam: a row for each candidate with their name and candidate number, and above it the date, start time and length. A Location or Room column puts candidates in those rooms.</p><label class="btn main" for="file">Open spreadsheet</label></div>`;
+    w.innerHTML=book
+      ?`<div class="empty-state"><h2>No exams switched on</h2><p>Every sheet in ${esc(book.file)} is switched off. Tick the ones to seat on the Exams page.</p><a class="btn main" href="#exams">Go to Exams</a></div>`
+      :`<div class="empty-state"><h2>Open your exams spreadsheet</h2><p>An Excel workbook with one sheet per exam: a row for each candidate with their name and candidate number, and above it the date, start time and length. A Location or Room column puts candidates in those rooms.</p><button class="main" type="button" data-open="1">Open spreadsheet</button></div>`;
     return;
   }
   const s=curSession();view.sess=s.key;
   sl.innerHTML='<h2>Sessions</h2>'+R.sessions.map(x=>{
     const n=x.rooms.reduce((t,r)=>t+r.seats.length,0)+x.nowhere.length;
-    return `<button class="sess" data-sess="${esc(x.key)}" aria-pressed="${x===s}"><strong>${esc(sessLabel(x))}</strong><span>${x.exams.map(e=>esc(examLabel(e))).join('<br>')}</span><span>${n} candidates in ${x.rooms.length} room${x.rooms.length===1?'':'s'}</span>${x.nowhere.length?`<span class="warn">${x.nowhere.length} without a seat</span>`:''}</button>`}).join('');
+    return `<button class="sess" data-sess="${esc(x.key)}" aria-pressed="${x===s}"><strong>${esc(sessLabel(x))}</strong><span>${x.exams.map(e=>esc(examLabel(e))).join('<br>')}</span><span>${n} candidates in ${x.rooms.length} room${x.rooms.length===1?'':'s'}</span>${x.nowhere.length?`<span class="warn">${x.nowhere.length} without a seat</span>`:''}${x.clashes.length?`<span class="warn">${x.clashes.length} clash${x.clashes.length===1?'':'es'}</span>`:''}</button>`}).join('');
 
   let room=s.rooms.find(x=>x.r.id===view.room);
   const noneSel=view.room==='none'&&s.nowhere.length;
-  if(!room&&!noneSel){room=[...s.rooms].sort((a,b)=>b.seats.length-a.seats.length)[0];view.room=room?room.r.id:(s.nowhere.length?'none':null)}
+  const clashSel=view.room==='clash'&&s.clashes.length;
+  if(!room&&!noneSel&&!clashSel){room=[...s.rooms].sort((a,b)=>b.seats.length-a.seats.length)[0];view.room=room?room.r.id:(s.nowhere.length?'none':null)}
   const cards=s.rooms.map(x=>{const f=x.seats.length/x.r.cap;return `<button class="card${f>=1?' full':''}" data-room="${esc(x.r.id)}" aria-pressed="${x===room&&!noneSel}"><strong>${esc(x.r.name)}</strong><span class="n">${x.seats.length}<small> / ${x.r.cap}</small></span><span class="use">${esc(useOf(x.r))}</span><span class="meter"><i style="width:${Math.min(100,f*100).toFixed(1)}%"></i></span></button>`}).join('')
-    +(s.nowhere.length?`<button class="card none" data-room="none" aria-pressed="${!!noneSel}"><strong>Without a seat</strong><span class="n">${s.nowhere.length}</span><span class="use">Needs a room</span></button>`:'');
+    +(s.nowhere.length?`<button class="card none" data-room="none" aria-pressed="${!!noneSel}"><strong>Without a seat</strong><span class="n">${s.nowhere.length}</span><span class="use">Needs a room</span></button>`:'')
+    +(s.clashes.length?`<button class="card none" data-room="clash" aria-pressed="${!!clashSel}"><strong>Clashes</strong><span class="n">${s.clashes.length}</span><span class="use">In two exams at once</span></button>`:'');
   let body='';
-  if(noneSel){
+  if(clashSel){
+    body=`<div class="roomhead"><h1>Clashes</h1><p>${esc(sessLabel(s))}. These candidates are entered for more than one exam in this session, so each has a seat for each. Sort out the clash, for example by moving one exam's date or start on the Exams page.</p></div>`+clashTable(s);
+  }else if(noneSel){
     body=`<div class="roomhead"><h1>Without a seat</h1><p>${esc(sessLabel(s))}. Add rooms or capacity in Set up, or change the spreadsheet's Location column.</p><div class="acts"><button data-print="regnone">Print list</button></div></div>`+noneTable(s);
   }else if(room){
     const ex=[...new Set(room.seats.map(x=>x.it.e))];
@@ -540,13 +563,17 @@ function renderRooms(){
   if(view.hl){const el=w.querySelector('.seat.hl');if(el)el.scrollIntoView({block:'center',inline:'center'})}
 }
 function colourExams(){R.sessions.forEach(s=>s.exams.forEach((e,i)=>e.__c=i%6))}
-function planGrid(room,screen){
+function planCols(room){
+  const rows=Math.max(1,room.r.rows|0),last=Math.max(0,...room.seats.map(x=>x.seat));
+  return Math.max(1,Math.min(Math.ceil(room.r.cap/rows),Math.ceil(last/rows)));
+}
+function planGrid(room,screen,c0=0,c1=Infinity){
   const rows=Math.max(1,room.r.rows|0),cap=room.r.cap;
   const bySeat=new Map(room.seats.map(x=>[x.seat,x.it]));
-  const last=Math.max(0,...room.seats.map(x=>x.seat));
-  const cols=Math.max(1,Math.min(Math.ceil(cap/rows),Math.ceil(last/rows)));
+  const all=planCols(room),cols=Math.min(all,c1)-c0;
+  const shown=Math.min(cap,all*rows);
   let h='';
-  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+  for(let r=0;r<rows;r++)for(let c=c0;c<c0+cols;c++){
     const n=c*rows+(c%2?rows-r:r+1);
     if(n>cap){h+='<div class="seat gone"></div>';continue}
     const it=bySeat.get(n);
@@ -554,13 +581,17 @@ function planGrid(room,screen){
     const hl=screen&&view.hl===it.c?' hl':'';
     h+=`<div class="seat e${it.e.__c}${hl}"><b>Seat ${n}</b><span>${esc(it.c.name)}</span><small>${esc(it.c.cnum)}${it.c.cnum?' · ':''}${esc(shortExam(it.e))}</small></div>`;
   }
-  const trimmed=last<cap?`<p class="trim">Seats ${last+1}–${cap} are empty and not shown.</p>`:'';
-  return `<div class="front">Front of the room</div><div class="grid" style="grid-template-columns:repeat(${cols},minmax(${screen?104:0}px,1fr))${screen?'':`;grid-auto-rows:${Math.max(8,Math.min(24,Math.floor(140/rows)))}mm`}">${h}</div>${trimmed}`;
+  const trimmed=shown<cap&&c0+cols>=all?`<p class="trim">Seats ${shown+1}–${cap} are empty and not shown.</p>`:'';
+  const rowH=Math.max(6,Math.min(24,Math.floor((150-(rows-1)*1.5)/rows)));
+  return `<div class="front">Front of the room</div><div class="grid" style="grid-template-columns:repeat(${cols},minmax(${screen?104:0}px,1fr))${screen?'':`;grid-auto-rows:${rowH}mm`}">${h}</div>${trimmed}`;
 }
 function shortExam(e){const n=examLabel(e);return n.length>26?n.slice(0,24)+'…':n}
 function regRows(room){return[...room.seats].sort((a,b)=>a.seat-b.seat)}
 function regTable(room){
   return `<table class="stack"><thead><tr><th class="num">Seat</th><th>Cand. no.</th><th>Name</th><th>Exam</th><th>Arrangement</th><th>Present</th></tr></thead><tbody>${regRows(room).map(({it,seat})=>`<tr><td class="num">${seat}</td><td>${esc(it.c.cnum)}</td><td>${esc(it.c.name)}</td><td>${esc(examLabel(it.e))}</td><td>${esc(it.cat)}</td><td><span class="tick"></span></td></tr>`).join('')}</tbody></table>`;
+}
+function clashTable(s){
+  return `<div class="box scroll"><table class="stack"><thead><tr><th>Cand. no.</th><th>Name</th><th>Exams and seats</th></tr></thead><tbody>${s.clashes.map(l=>`<tr><td>${esc(l[0].it.c.cnum)}</td><td>${esc(l[0].it.c.name)}</td><td>${l.map(w=>`${esc(examLabel(w.it.e))}: ${w.room?`${esc(w.room.name)}, seat ${w.seat}`:'no seat'}`).join('<br>')}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function noneTable(s){
   return `<div class="box scroll"><table class="stack"><thead><tr><th>Cand. no.</th><th>Name</th><th>Exam</th><th>Arrangement</th><th>Why</th></tr></thead><tbody>${s.nowhere.map(it=>`<tr><td>${esc(it.c.cnum)}</td><td>${esc(it.c.name)}</td><td>${esc(examLabel(it.e))}</td><td>${esc(it.cat)}</td><td>${esc(it.why)}</td></tr>`).join('')}</tbody></table></div>`;
@@ -583,7 +614,7 @@ function renderExams(){
 function slipData(){
   const map=new Map();
   R.where.forEach((w,c)=>{
-    const k=c.cnum||c.name.toLowerCase();
+    const k=personKey(c);
     if(!map.has(k))map.set(k,{name:c.name,cnum:c.cnum,reg:c.reg,list:[]});
     const p=map.get(k);if(!p.reg&&c.reg)p.reg=c.reg;
     const m=eff(w.it.e);
@@ -630,7 +661,15 @@ function doPrint(html,landscape){
 const sheetHead=(title,sub)=>`<h1>${esc(title)}</h1><p class="sub">${sub}</p>`;
 function planSheet(s,room){
   const ex=[...new Set(room.seats.map(x=>x.it.e))].map(e=>esc(examLabel(e))).join(' · ');
-  return `<section class="sheet">${sheetHead(room.r.name,`${esc(sessLabel(s))} · ${ex} · ${room.seats.length} candidates`)}${planGrid(room,false)}</section>`;
+  // Up to 10 columns of desks per landscape page, so names stay readable in big halls.
+  const all=planCols(room),per=10,pages=Math.ceil(all/per),rows=Math.max(1,room.r.rows|0);
+  let out='';
+  for(let p=0;p<pages;p++){
+    const c0=p*per,c1=Math.min(all,c0+per);
+    const part=pages>1?` · part ${p+1} of ${pages}, seats ${c0*rows+1}–${Math.min(room.r.cap,c1*rows)}`:'';
+    out+=`<section class="sheet">${sheetHead(room.r.name,`${esc(sessLabel(s))} · ${ex} · ${room.seats.length} candidates${part}`)}${planGrid(room,false,c0,c1)}</section>`;
+  }
+  return out;
 }
 function regSheet(s,room){
   const rows=regRows(room);
@@ -679,7 +718,7 @@ const refresh=()=>{build();render()};
 
 function openFile(f){
   if(!f)return;
-  if(typeof XLSX==='undefined'){$('#bar').innerHTML='<span class="warn">The spreadsheet reader didn\'t load. Check the internet connection and reload the page.</span>';return}
+  if(typeof XLSX==='undefined'){$('#bar').innerHTML='<span class="warn">The spreadsheet reader didn\'t load. Reload the page; if that doesn\'t help, check that the vendor folder is next to index.html.</span>';return}
   const rd=new FileReader();
   rd.onload=()=>{
     try{
@@ -701,7 +740,8 @@ addEventListener('drop',e=>{e.preventDefault();dragN=0;$('#drop').classList.remo
 document.addEventListener('click',e=>{
   const t=e.target.closest('button,[data-hit]');if(!t)return;
   const d=t.dataset;
-  if(d.sess){view.sess=d.sess;view.room=null;view.hl=null;renderRooms()}
+  if(d.open){$('#file').click()}
+  else if(d.sess){view.sess=d.sess;view.room=null;view.hl=null;renderRooms()}
   else if(d.room){view.room=d.room;view.hl=null;renderRooms()}
   else if(d.print){
     const s=curSession();if(!s)return;const room=s.rooms.find(x=>x.r.id===view.room);
@@ -725,7 +765,7 @@ document.addEventListener('click',e=>{
     if(t.dataset.sure){S=schoolSettings();saveS();refresh()}
     else{t.dataset.sure='1';t.textContent='Click again to replace your rooms';setTimeout(()=>{if(t.isConnected){delete t.dataset.sure;t.textContent="Put back the school's rooms"}},4000)}
   }
-  else if(t.id==='addUnknown'){[...R.unknown].forEach(n=>S.rooms.push({id:newId(),name:n,cap:30,rows:6,use:'General'}));saveS();refresh()}
+  else if(t.id==='addUnknown'){[...R.unknown.values()].forEach(n=>S.rooms.push({id:newId(),name:n,cap:30,rows:6,use:'General'}));saveS();refresh()}
   else if(t.id==='printTT')printTimetable();
   else if(t.id==='printSlips')printSlips();
 });
@@ -733,15 +773,19 @@ document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
   if(d.k){
     const ex=book?.exams.find(x=>x.key===d.k);if(!ex)return;
+    // A date box reports half-typed years such as 0002; wait for a real one.
+    if(d.f==='date'&&t.value&&+t.value.slice(0,4)<2000)return;
     M[d.k]={...(M[d.k]||{}),[d.f]:t.type==='checkbox'?t.checked:t.value.trim()};
     if(d.f==='name'&&!M[d.k].name)delete M[d.k].name;
-    saveM();build();renderBar();renderExams();
+    if(d.f==='include')t.closest('tr').classList.toggle('off',!t.checked);
+    // No table redraw here: it would throw the cursor out of the box being typed in.
+    saveM();build();renderBar();
   }else if(d.r){
     const r=S.rooms.find(x=>x.id===d.r);if(!r)return;
     if(d.f==='cap'||d.f==='rows'){const n=parseInt(t.value,10);if(n>0)r[d.f]=n;else t.value=r[d.f]}
     else if(d.f==='name'){if(t.value.trim())r.name=t.value.trim();else t.value=r.name}
     else r[d.f]=t.value;
-    saveS();build();renderBar();renderSetup();
+    saveS();build();renderBar();
   }else if(t.id==='slipgroup')renderSlips();
 });
 $('#catform').addEventListener('submit',e=>{e.preventDefault();const v=$('#newcat').value.trim();if(v&&!S.cats.some(c=>c.toLowerCase()===v.toLowerCase())){S.cats.push(v);saveS();$('#newcat').value='';refresh()}});
@@ -775,7 +819,7 @@ function sampleBook(){
 
 /* ---------- start ---------- */
 if(typeof XLSX==='undefined'){
-  $('#bar').innerHTML='<span class="warn">The spreadsheet reader didn\'t load. Check the internet connection and reload the page.</span>';
+  $('#bar').innerHTML='<span class="warn">The spreadsheet reader didn\'t load. Reload the page; if that doesn\'t help, check that the vendor folder is next to index.html.</span>';
 }else{
   book=sampleBook();build();
 }
