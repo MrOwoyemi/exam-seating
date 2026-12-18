@@ -10,6 +10,6 @@ The website version of the Exam Seating Plan desktop app. It's one file, `index.
 
 Spreadsheets are read in the browser and never uploaded. Room settings and exam-date edits are kept in localStorage; candidate data is never stored. The spreadsheet reader is SheetJS Community Edition 0.20.3 (Apache 2.0, licence in `vendor/LICENSE`), kept in `vendor/` so school web filters that block CDNs can't break it.
 
-The look follows the desktop app: its App Logo (`assets/app-logo.png`, also the tab icon and loading screen), the school crest (`assets/school-logo.png`, on the header and every printout), Roboto (SIL Open Font License, `vendor/fonts/OFL.txt`) and its green and amber colours.
+The look follows the desktop app: its App Logo (`assets/app-logo.png`, also the tab icon and loading screen), the school crest (`assets/school-logo.png`, on printouts only), Roboto (SIL Open Font License, `vendor/fonts/OFL.txt`) and its green and amber colours.
 
 Never commit a real exams spreadsheet to this repo.
