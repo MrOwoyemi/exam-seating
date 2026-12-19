@@ -187,8 +187,24 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
 .setup{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:22px;align-items:start}
 @media(max-width:900px){.setup{grid-template-columns:minmax(0,1fr)}}
-.setup td input{width:100%}
-.setup td.w-cap,.setup td.w-rows{width:96px}
+.redit td input,.redit td select{width:100%}
+.redit td.w-room{min-width:150px}
+.redit td.w-cap,.redit td.w-rows{width:96px}
+.redit td.w-use{min-width:150px}
+.redit td.w-del{width:1%}
+/* rooms as cards when the table won't fit */
+@container (max-width:720px){
+ .redit thead{display:none}
+ .redit tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px 12px;padding:14px;border-bottom:1px solid var(--line);
+  grid-template-areas:"room room room del" "cap rows use use";align-items:end}
+ .redit td,.redit td.w-cap,.redit td.w-rows,.redit td.w-del,.redit td.w-room,.redit td.w-use{display:block;border:0;padding:0;width:auto;min-width:0}
+ .redit td::before{content:attr(data-l);display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+ .redit td.w-del::before{content:none}
+ .redit td.w-room{grid-area:room}.redit td.w-cap{grid-area:cap}.redit td.w-rows{grid-area:rows}.redit td.w-use{grid-area:use}.redit td.w-del{grid-area:del}
+}
+@container (max-width:420px){
+ .redit tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-areas:"room room del" "cap rows rows" "use use use"}
+}
 .cats{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .cats li{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--line)}
 .cats li span{flex:1;font-weight:500}
@@ -257,7 +273,7 @@ footer.page a{color:inherit}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 @container (max-width:680px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l]),.edit td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l]),.edit td:not([data-l]),.redit td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header class="top band">
@@ -308,7 +324,7 @@ footer.page a{color:inherit}
     </div>
     <div class="setup">
       <div>
-        <div class="box scroll"><table class="stack" id="roomtable"></table></div>
+        <div class="box"><table class="redit" id="roomtable"></table></div>
         <div class="row"><button id="addRoom">Add a room</button><button class="quiet" id="resetRooms">Put back the school's rooms</button></div>
         <p class="help">Seats are numbered down the first column from the front, up the next, and so on. <b>Rows</b> is how many seats each column has from front to back. Where a spreadsheet has a Location or Room column, candidates go to the room it names. Everyone else goes to the rooms set up for their access arrangement, in the order on the right, then to General rooms, biggest first.</p>
       </div>
@@ -729,11 +745,11 @@ function renderSlips(){
 
 function renderSetup(){
   $('#roomtable').innerHTML=`<thead><tr><th>Room</th><th>Seats</th><th>Rows</th><th>Used for</th><th></th></tr></thead><tbody>${S.rooms.map(r=>`<tr>
-   <td><input data-r="${r.id}" data-f="name" value="${esc(r.name)}" aria-label="Room name"></td>
+   <td class="w-room"><input data-r="${r.id}" data-f="name" value="${esc(r.name)}" aria-label="Room name"></td>
    <td class="w-cap"><input type="number" min="1" data-r="${r.id}" data-f="cap" value="${r.cap}" aria-label="Seats in ${esc(r.name)}"></td>
    <td class="w-rows"><input type="number" min="1" data-r="${r.id}" data-f="rows" value="${r.rows}" aria-label="Rows in ${esc(r.name)}"></td>
-   <td><select data-r="${r.id}" data-f="use" aria-label="${esc(r.name)} is used for">${['General',...S.cats].map(c=>`<option ${useOf(r)===c?'selected':''}>${esc(c)}</option>`).join('')}</select></td>
-   <td><button class="quiet" data-del="${r.id}" aria-label="Remove ${esc(r.name)}">Remove</button></td></tr>`).join('')}</tbody>`;
+   <td class="w-use"><select data-r="${r.id}" data-f="use" aria-label="${esc(r.name)} is used for">${['General',...S.cats].map(c=>`<option ${useOf(r)===c?'selected':''}>${esc(c)}</option>`).join('')}</select></td>
+   <td class="w-del"><button class="quiet" data-del="${r.id}" aria-label="Remove ${esc(r.name)}">Remove</button></td></tr>`).join('')}</tbody>`;
   $('#catlist').innerHTML=S.cats.map((c,i)=>`<li><span><em>${i+1}</em>${esc(c)}</span><button class="quiet" data-up="${i}" ${i?'':'disabled'} aria-label="Move ${esc(c)} up">↑</button><button class="quiet" data-down="${i}" ${i<S.cats.length-1?'':'disabled'} aria-label="Move ${esc(c)} down">↓</button><button class="quiet" data-cdel="${i}" aria-label="Remove ${esc(c)}">✕</button></li>`).join('');
 }
 
