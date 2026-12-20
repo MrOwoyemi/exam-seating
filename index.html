@@ -435,13 +435,16 @@ const store={
 };
 
 /* ---------- settings ---------- */
-const SCHOOL_ROOMS=[['Sports Hall',300,'General'],['Main Hall',150,'General'],['Conf Room',30,'Extra Time'],['Meet Room',30,'General'],['INT Room',30,'EAL'],['G10',30,'General'],['G11',30,'General'],['R8',30,'General'],['Library',30,'Computer Use'],['SEN Room',30,'SEN']];
+const SCHOOL_ROOMS=[['Sports Hall',300,'General'],['Main Hall',150,'General'],['Conf Room',30,'Extra Time'],['Meet Room',30,'General'],['INT Room',30,'EAL'],['G10',30,'General'],['G11',30,'General'],['R8',30,'General'],['Library',30,'Computer Use'],['SEN Room',30,'SEN'],['SEN Office',10,'SEN']];
 const SCHOOL_CATS=['Computer Use','EAL','SEN','Extra Time'];
 const defRows=cap=>cap<=12?3:cap<=40?6:10;
 let idn=0;const newId=()=>'r'+Date.now().toString(36)+(idn++);
 const schoolSettings=()=>({rooms:SCHOOL_ROOMS.map(([name,cap,use])=>({id:newId(),name,cap,rows:defRows(cap),use})),cats:[...SCHOOL_CATS]});
 let S=store.get('es.settings',null);
 if(!S||!Array.isArray(S.rooms)||!Array.isArray(S.cats))S=schoolSettings();
+// Rooms added to the school's list later reach browsers that already saved their rooms, once.
+if(!Array.isArray(S.added))S.added=[];
+for(const[name,cap,use]of SCHOOL_ROOMS.filter(([n])=>n==='SEN Office'))if(!S.added.includes(name)){S.added.push(name);if(!S.rooms.some(r=>String(r.name).trim().toLowerCase()===name.toLowerCase()))S.rooms.push({id:newId(),name,cap,rows:defRows(cap),use});store.set('es.settings',S)}
 let M=store.get('es.meta',{});
 const saveS=()=>store.set('es.settings',S);
 const saveM=()=>store.set('es.meta',M);
@@ -500,7 +503,7 @@ const ROLES=[
   ['date',h=>/date/.test(h)],
   ['time',h=>/start|time/.test(h)&&!/extra|access|rest/.test(h)],
   ['dur',h=>/duration|length/.test(h)],
-  ['code',h=>/component|paper|unit|code|option|entry/.test(h)],
+  ['code',h=>/component|paper|unit|code|option|entry/.test(h)&&!/colou?r|overlay/.test(h)],
   ['subj',h=>/subject|qualification|course|title|exam|award/.test(h)],
   ['tier',h=>/tier|level/.test(h)],
   ['reg',h=>/\breg\b|registration|tutor|form|class|year|group|house/.test(h)],
@@ -509,6 +512,8 @@ const ROLES=[
 function mapCols(row){
   const cols={};
   row.forEach((raw,i)=>{const h=norm(raw);if(!h)return;for(const[role,test]of ROLES){if(test(h)){if(cols[role]==null)cols[role]=i;break}}});
+  // A Reg Group or Tutor column beats Year Group, which often comes first.
+  const rg=row.findIndex(raw=>/\breg\b|registration|tutor/.test(norm(raw)));if(rg>=0&&!/name/.test(norm(row[rg])))cols.reg=rg;
   return cols;
 }
 const ALIASES={'computer use':['computer use','computer','laptop','word processor','wp'],'extra time':['extra time','25%','additional time'],'sen':['sen','send'],'eal':['eal']};
@@ -531,7 +536,14 @@ function readMeta(rows){
     if(p[2])meta.time=p[2].replace(/^start:?/i,'').trim();
     if(p[3])meta.dur=p[3].replace(/^duration:?/i,'').trim();
   }
-  for(const row of rows){
+  // Labels in one row (Date | Name | Start time | Duration) with the values in the row below.
+  rows.forEach((row,i)=>{const nx=rows[i+1];if(!nx)return;const lab=row.map(norm);
+    if(lab.filter(l=>/^(date|name|exam|paper|start|start time|time|duration|length)$/.test(l)).length<2)return;
+    lab.forEach((l,j)=>{const x=(nx[j]||'').trim();if(!x)return;
+      if(l==='date'&&parseDate(x))meta.date=x;else if(/^(name|exam|paper)$/.test(l))meta.name=x;
+      else if(/^(start|start time|time)$/.test(l))meta.time=x;else if(/^(duration|length)$/.test(l))meta.dur=x.replace(/^(duration|length):?/i,'').trim()})});
+  const labelled=meta.date&&meta.time;
+  for(const row of labelled?[]:rows){
     const v=row.filter(x=>x&&norm(x)!=='nan');
     v.forEach((cell,i)=>{
       const l=cell.toLowerCase();const after=k=>{let x=cell.slice(l.indexOf(k)+k.length).trim();if(!x&&i+1<v.length)x=v[i+1];return x};
